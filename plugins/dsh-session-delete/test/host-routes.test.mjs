@@ -85,13 +85,21 @@ async function call(routes, path, req, peer) {
   return { status: res.out.status, json: res.out.body === '' ? null : JSON.parse(res.out.body), headers: res.out.headers }
 }
 
-test('workspace deletion needs explicit scope, then delegates once without detaching by hand', async (t) => {
+test('workspace deletion needs explicit scope, then unloads a live session before delegating', async (t) => {
   const root = 'session-22222222-2222-4222-8222-222222222250'
   const child = 'session-22222222-2222-4222-8222-222222222251'
   const calls = []
+  // 修复回归：空闲但仍旧 live 的会话仍开着 jsonl write handle。走 registry 树删除前
+  // 必须先 detach 释放句柄，否则引擎在 reserveDeletion 的 claimWrite 撞 writer 会抛
+  // SessionAlreadyOwnedError，被误报成 delete-conflict（用户看到「工作区无法删除」）。
+  const sessions = {
+    state: { live: true },
+    get: () => (sessions.state.live ? { id: root, header: { id: root } } : undefined),
+    liveEntryFor: () => ({ detach: () => { sessions.state.live = false; calls.push('detach') } }),
+  }
   const host = makeHost({
-    registry: { async deleteSession(id) { calls.push(id); return [root, child] } },
-    sessions: { get() { return { detach() { calls.push('detach') } } } },
+    registry: { async deleteSession(id) { calls.push('delete:' + id); return [root, child] } },
+    sessions,
     waterfall: async () => [],
   })
   t.after(host.unload)
@@ -109,7 +117,9 @@ test('workspace deletion needs explicit scope, then delegates once without detac
   assert.equal(result.status, 200)
   assert.deepEqual(await readdir(cache), [unrelated])
   assert.equal(result.json.deletedCount, 2)
-  assert.deepEqual(calls, [root])
+  // 顺序必须先是卸载（释放写句柄），再是委托 registry 树删除。
+  assert.deepEqual(calls, ['detach', 'delete:' + root])
+  assert.equal(sessions.state.live, false, 'the live session must be unloaded before delegation')
 })
 
 test('registry deletion preserves the active guard and never bypasses a refused or uncertain operation', async (t) => {

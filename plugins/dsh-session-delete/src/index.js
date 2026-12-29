@@ -316,6 +316,11 @@ export async function removeSession(ctx, sessionId, scope) {
     if (scope !== 'conversation-tree' || typeof registry?.deleteSession !== 'function') {
       throw new SessionDeleteError('delete-conflict', 'refresh and confirm the deletion scope', { sessionId })
     }
+    // 空闲的 live 会话仍开着 jsonl write handle：先卸载（detach 释放句柄），
+    // 否则 registry.deleteSession 在 reserveDeletion 的 claimWrite 会撞上 writer，
+    // 抛 SessionAlreadyOwnedError，被误报成 delete-conflict（用户看到「工作区无法删除」）。
+    // 与下方 compatibility 路径共用同一卸载语义：删除前必须让 live 会话释放。
+    if (live) unloadLiveSession(ctx, sessionId)
     return deleteConversationTree(ctx, registry, sessionId)
   }
   // Compatibility only for older hosts and callers without tree support.
