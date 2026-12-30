@@ -23,10 +23,10 @@ check_engine = verifier["check_engine"]
 # AAPT2 2.19-12006047: compiled manifest from link, then dump xmltree.
 MANAGED_XML = ('N: android=http://schemas.android.com/apk/res/android (line=1)\n'
                '  E: manifest (line=1)\n'
-               '    A: package="com.harness.shell" (Raw: "com.harness.shell")\n'
+               '    A: package="com.dsharnessmobile.shell" (Raw: "com.dsharnessmobile.shell")\n'
                '      E: application (line=1)\n'
                '          E: meta-data (line=1)\n'
-               '            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.harness.shell.PHONE_CONTROL_CUA" (Raw: "com.harness.shell.PHONE_CONTROL_CUA")\n'
+               '            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.dsharnessmobile.shell.PHONE_CONTROL_CUA" (Raw: "com.dsharnessmobile.shell.PHONE_CONTROL_CUA")\n'
                '            A: http://schemas.android.com/apk/res/android:value(0x01010024)=true\n')
 
 
@@ -130,7 +130,7 @@ class CandidateIdentityTest(unittest.TestCase):
         ]:
             with self.subTest(abi=abi, version=version, head=head, overrides=overrides), self.assertRaises(ValueError):
                 check(abi, version, source, head, env | overrides)
-        text = ("package: name='com.harness.shell' versionCode='95' "
+        text = ("package: name='com.dsharnessmobile.shell' versionCode='95' "
                 "versionName='0.15.0-preview-cua-local95'\nminSdkVersion:'28'\n")
         manifest = verifier["check_manifest"]
         self.assertEqual(manifest(text, local_cua=True), (95, "0.15.0-preview-cua-local95"))
@@ -140,7 +140,6 @@ class CandidateIdentityTest(unittest.TestCase):
             with self.subTest(key=key), self.assertRaisesRegex(ValueError, "mixed candidate"):
                 manifest(text, local_cua=True, **{key: True})
         for bad in [text.replace("95'", "94'"), text.replace("local95", "test93"), text.replace("'28'", "'26'"),
-                    text.replace("com.harness.shell", "com.dsharnessmobile.shell"),
                     text + "application-debuggable\n"]:
             with self.subTest(text=bad), self.assertRaises(ValueError):
                 manifest(bad, local_cua=True)
@@ -156,7 +155,6 @@ class CandidateIdentityTest(unittest.TestCase):
                     xml.replace("0x01010024", "0x01010003"),
                     xml.replace("0x01010003", "0x01010024"),
                     xml.replace("http://schemas.android.com/apk/res/android:value", "wrong:value"),
-                    xml.replace("com.harness.shell.PHONE_CONTROL_CUA", "com.dsharnessmobile.shell.PHONE_CONTROL_CUA"),
                     nested, xml.replace("E: application", "E: activity"),
                     xml + "            A: http://schemas.android.com/apk/res/android:value(0x01010024)=false\n"):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
@@ -193,25 +191,22 @@ class CandidateIdentityTest(unittest.TestCase):
 
     def test_distinct_preview_versions(self):
         for mode, code, name in [(False, 87, "0.15.0-preview-test2"), (True, 95, "0.15.0-preview-3")]:
-            text = (f"package: name='com.harness.shell' versionCode='{code}' "
+            text = (f"package: name='com.dsharnessmobile.shell' versionCode='{code}' "
                     f"versionName='{name}'\nminSdkVersion:'28'\n")
-            # Keep this historical version fixture independent of today's Gradle version.
-            with mock.patch.object(subprocess, "check_output", return_value=json.dumps(
-                    dict(versionCode=95, versionName="0.15.0-preview-3"))):
-                self.assertEqual(verifier["check_manifest"](text, mode), (code, name))
-                with self.assertRaisesRegex(ValueError, "wrong APK identity"):
-                    verifier["check_manifest"](text, not mode)
+            self.assertEqual(verifier["check_manifest"](text, mode), (code, name))
+            with self.assertRaisesRegex(ValueError, "wrong APK identity"):
+                verifier["check_manifest"](text, not mode)
 
 
     def test_retired_or_double_suffix_is_never_a_release(self):
         for code, name in [(90, "0.15.0-preview-2"), (95, "0.15.0-preview-3-3"), (96, "0.15.0-preview-3"), (95, "0.15.0-preview-cua-local95")]:
-            text = (f"package: name='com.harness.shell' versionCode='{code}' "
+            text = (f"package: name='com.dsharnessmobile.shell' versionCode='{code}' "
                     f"versionName='{name}'\nminSdkVersion:'28'\n")
             with self.assertRaisesRegex(ValueError, "wrong APK identity"):
                 verifier["check_manifest"](text, preview3=True)
 
     def test_official_cua91_manifest_disjoint(self):
-        text = "package: name='com.harness.shell' versionCode='91' versionName='0.15.0-preview-cua-test91'\nminSdkVersion:'28'\n"
+        text = "package: name='com.dsharnessmobile.shell' versionCode='91' versionName='0.15.0-preview-cua-test91'\nminSdkVersion:'28'\n"
         self.assertEqual(verifier["check_manifest"](text, cua91=True), (91, "0.15.0-preview-cua-test91"))
         for kwargs in ({}, {"preview3": True}, {"preview3": True, "cua91": True}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
@@ -237,7 +232,7 @@ class CandidateIdentityTest(unittest.TestCase):
                 check(abi, version, source, env)
 
     def test_official_cua92_manifest_disjoint(self):
-        text = "package: name='com.harness.shell' versionCode='92' versionName='0.15.0-preview-cua-test92'\nminSdkVersion:'28'\n"
+        text = "package: name='com.dsharnessmobile.shell' versionCode='92' versionName='0.15.0-preview-cua-test92'\nminSdkVersion:'28'\n"
         self.assertEqual(verifier["check_manifest"](text, cua92=True), (92, "0.15.0-preview-cua-test92"))
         for kwargs in ({}, {"preview3": True}, {"preview3": True, "cua92": True}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
@@ -264,7 +259,7 @@ class CandidateIdentityTest(unittest.TestCase):
 
 
     def test_official_cua93_manifest_disjoint(self):
-        text = "package: name='com.harness.shell' versionCode='93' versionName='0.15.0-preview-cua-test93'\nminSdkVersion:'28'\n"
+        text = "package: name='com.dsharnessmobile.shell' versionCode='93' versionName='0.15.0-preview-cua-test93'\nminSdkVersion:'28'\n"
         self.assertEqual(verifier["check_manifest"](text, cua93=True), (93, "0.15.0-preview-cua-test93"))
         for kwargs in ({}, {"preview3": True}, {"preview3": True, "cua93": True}, {"cua92": True, "cua93": True}, {"cua91": True, "cua93": True}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
@@ -813,7 +808,7 @@ class CuaInventoryTest(unittest.TestCase):
         archive.namelist.return_value = ["assets/snapshot.tar.xz"]
         archive.open.return_value = io.BytesIO(lzma.compress(data, preset=0))
         aapt = Path("sdk/build-tools/35.0.0/aapt2")
-        badging = (f"package: name='com.harness.shell' versionCode='95' versionName='{name}'\n"
+        badging = (f"package: name='com.dsharnessmobile.shell' versionCode='95' versionName='{name}'\n"
                    "minSdkVersion:'28'\n")
         cli = verifier["main"]
         written = {}

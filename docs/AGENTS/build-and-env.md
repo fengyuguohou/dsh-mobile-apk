@@ -14,14 +14,6 @@
 
 ## 2. 构建与验证命令
 
-### 0.16.0 ARM64 release
-
-在 GitHub Actions 选择发布工作流和目标 ref，填写该 ref 的完整提交 SHA `expected_sha` 与发布说明 `notes`。工作流核对 ref、工作流版本和检出提交，公开身份必须为 `versionName=0.16.0`、`versionCode=96`。入口见 [release-arm64.yml](../../.github/workflows/release-arm64.yml)。
-
-构建 job 从该提交准备 ARM64 底座、合同锁定的上游源码、原生工具链、插件和 Kotlin 单测，随后构建快照，并执行 `node scripts/build-apk.mjs --abi arm64 --suffix ''`。最终 APK 须通过快照、原生 loader、v1/v2/v3 签名、单 ARM64 和非 debuggable 校验，包名精确为 `com.harness.shell`。该包以新应用安装，应用数据独立。
-
-成功产物使用含提交 SHA 的 artifact 名交给独立 publish job，publish 核对源码身份和 `SHA256SUMS` 后绑定 `v0.16.0` 标签，上传完成后发布为正式 latest Release。已有同名 Release 会使运行失败，保留资产供人工核对。构建及发布日志通过 `always()` 上传，构建证据还包含 Kotlin 测试结果和报告。此链沿用仓库签名锚。回归入口为 `node --test scripts/release-arm64-workflow.test.mjs`，引擎升级衔接见 [rc2 记录](../adapt/harness-040rc2.md)。
-
 **本仓 PR 增量机密扫描**：`.github/workflows/pr-gate.yml` 的 `static` 仅保留 checkout（完整 Git 历史、禁止持久化凭据）→ Node 24 → `node scripts/check-added-secrets.mjs --self-test` → `node scripts/check-added-secrets.mjs --event "$GITHUB_EVENT_PATH"`。显示名继续使用「冲突标记与敏感信息扫描」，只为兼容 branch protection 已配置的 required status；名称不代表仍检查冲突标记。扫描器仅使用 Node 内置模块；PR 扫描 `merge-base(base.sha, head.sha)..head.sha` 的文本新增行，不取 checkout 的 synthetic merge；push 扫描 `before..after`，全零 `before` 按新 head 相对空树处理。缺失/非法提交或找不到 merge-base 一律 exit 2，不退回全树扫描。所有路径均纳入，扫描的是起止提交间的净新增行（net diff），不遍历中间提交历史；中间提交新增后又删除的机密不会命中。二进制跳过，LFS pointer 仅按文本扫描，不解包或拉取其对象；旧行与删除行不参与；四类模式仍为 `sk-`、`ghp_`、`AKIA`、`xox`，只报告路径、行号、类型，不输出令牌。
 
 `static` 不再执行冲突标记、业务回归、漂移对账、插件安装/构建/测试或发布门禁，也不把这些移除项搬进其他 required PR job。追补的独立 `changes` 作业经 checkout 完整历史 → Node 24 → `node scripts/pr-kotlin-changes.mjs --self-test` → `--event "$GITHUB_EVENT_PATH"`，只按路径筛选 Kotlin：复用扫描器同源 PR/push 提交范围，以 `git diff --name-only -z --no-renames` 纳入新增、修改、删除和重命名旧/新两侧；只有以 `.kt` 结尾的路径触发，`.kts` 不触发。脚本写出 `kotlin=true/false`，`compile` 使用 `needs: changes` 且仅在 `needs.changes.outputs.kotlin == 'true'` 时执行；没有 `.kt` 差异就跳过整个 compile（包括其既有门禁自测），事件或引用非法则 changes exit 2、不输出选择结果，不把失败当作无变更。compile 内部步骤保留；维护提示与推理回归不变，本地构建、云端构建、来源链和 release 的既有执行点不变。

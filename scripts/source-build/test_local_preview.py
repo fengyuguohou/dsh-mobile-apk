@@ -74,7 +74,7 @@ class LocalPreviewTest(unittest.TestCase):
         archive.__enter__.return_value = archive
         archive.namelist.return_value = ["assets/snapshot.tar.xz"]
         archive.open.return_value = io.BytesIO(lzma.compress(data, preset=0))
-        badging = "package: name='com.harness.shell' versionCode='95' versionName='0.15.0-preview-3'\nminSdkVersion:'28'\n"
+        badging = "package: name='com.dsharnessmobile.shell' versionCode='95' versionName='0.15.0-preview-3'\nminSdkVersion:'28'\n"
         replay = mock.Mock(return_value=({p: {"replayed": h} for p, h in expected.items()}, {}))
         cli = verify["main"]
         written = {}

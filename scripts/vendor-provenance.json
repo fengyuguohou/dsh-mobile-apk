@@ -29,11 +29,11 @@
           "bytes": 18622
         },
         "lib/index.js": {
-          "sha256": "fedd19f6764206c41aebf03490645b24b03bd5b7d23138592814ad4a1993661f",
-          "bytes": 13000
+          "sha256": "32f6e72eaa021d53449fa974d8dd047761f306a3a6a78b3c4f13f199216ec68c",
+          "bytes": 13006
         },
         "package.json": {
-          "sha256": "673af33b2d47491228bbf9f54cb1b9914e7129529c0313980756301b8d4e0a4b",
+          "sha256": "7bad3a118132134ec26bf2849b57c3034ca08dd3b5f2aa99f2b2572da66d7a06",
           "bytes": 1730
         },
         "skills/dsh-plugin-store/SKILL.md": {
@@ -69,8 +69,8 @@
           "bytes": 990
         },
         "lib/auth/oauth-flow.js": {
-          "sha256": "c223fffedac8d6cfdf5046d574c3a79efe2fd68429fbc9fc3332334d2428e3eb",
-          "bytes": 12015
+          "sha256": "e5930b4cad6217a6d304c9cbf2098fa5d22db1922d6dd03a27259816ec347140",
+          "bytes": 11926
         },
         "lib/auth/pkce.js": {
           "sha256": "263c8f10cbd91d9b7388c92551c37fb1095c32ab8d129e80cc8b907613df6aeb",
@@ -313,7 +313,7 @@
           "bytes": 10025
         },
         "package.json": {
-          "sha256": "1946beeefec33a430d7b6756743d0765cae0e36b7d7cd0be0bdd0838e9318747",
+          "sha256": "bf12d90bc4a210ce080fd366617146dd577643890e9080ceb339fcc39698bca6",
           "bytes": 1553
         },
         "test/catalog-refresh-defer.test.mjs": {
@@ -361,8 +361,8 @@
       "bytes": 990
     },
     "lib/auth/oauth-flow.js": {
-      "sha256": "c223fffedac8d6cfdf5046d574c3a79efe2fd68429fbc9fc3332334d2428e3eb",
-      "bytes": 12015
+      "sha256": "e5930b4cad6217a6d304c9cbf2098fa5d22db1922d6dd03a27259816ec347140",
+      "bytes": 11926
     },
     "lib/auth/pkce.js": {
       "sha256": "263c8f10cbd91d9b7388c92551c37fb1095c32ab8d129e80cc8b907613df6aeb",
@@ -605,7 +605,7 @@
       "bytes": 10025
     },
     "package.json": {
-      "sha256": "1946beeefec33a430d7b6756743d0765cae0e36b7d7cd0be0bdd0838e9318747",
+      "sha256": "bf12d90bc4a210ce080fd366617146dd577643890e9080ceb339fcc39698bca6",
       "bytes": 1553
     },
     "test/catalog-refresh-defer.test.mjs": {

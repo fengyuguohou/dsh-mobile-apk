@@ -255,28 +255,6 @@ async function evictProjection(ctx, sessionId) {
   }
 }
 
-/** Keep bounded diagnostic identifiers, excluding messages, stacks and storage paths. */
-function registryErrorSummary(error, depth = 0) {
-  if (error === null || typeof error !== 'object') return { type: typeof error }
-  try {
-    const summary = {}
-    for (const field of ['name', 'code']) {
-      const value = error[field]
-      if (value !== undefined) {
-        summary[field] = typeof value === 'string' && /^[A-Za-z0-9_.-]{1,96}$/.test(value)
-          ? value
-          : '[redacted]'
-      }
-    }
-    if (error.cause !== undefined) {
-      summary.cause = depth < 2 ? registryErrorSummary(error.cause, depth + 1) : { truncated: true }
-    }
-    return summary
-  } catch {
-    return { unreadable: true }
-  }
-}
-
 /** Archive / pin / search state and locks belong to WorkspaceRegistry. Never bypass a refusal. */
 async function deleteConversationTree(ctx, registry, sessionId) {
   let deleted
@@ -284,7 +262,6 @@ async function deleteConversationTree(ctx, registry, sessionId) {
   try {
     deleted = await registry.deleteSession(sessionId)
   } catch (error) {
-    log(ctx, 'warn', 'workspace registry deletion rejected', { sessionId, error: registryErrorSummary(error) })
     if (error?.name === 'WorkspaceUnknownSessionError') {
       // The session may have been quarantined earlier or a previous removal interrupted.
       missing = true
@@ -339,8 +316,11 @@ export async function removeSession(ctx, sessionId, scope) {
     if (scope !== 'conversation-tree' || typeof registry?.deleteSession !== 'function') {
       throw new SessionDeleteError('delete-conflict', 'refresh and confirm the deletion scope', { sessionId })
     }
-    // Registry owns admission, live-session release and storage locks as one transaction.
-    // A refusal must preserve the live view, so do not detach before delegating.
+    // 空闲的 live 会话仍开着 jsonl write handle：先卸载（detach 释放句柄），
+    // 否则 registry.deleteSession 在 reserveDeletion 的 claimWrite 会撞上 writer，
+    // 抛 SessionAlreadyOwnedError，被误报成 delete-conflict（用户看到「工作区无法删除」）。
+    // 与下方 compatibility 路径共用同一卸载语义：删除前必须让 live 会话释放。
+    if (live) unloadLiveSession(ctx, sessionId)
     return deleteConversationTree(ctx, registry, sessionId)
   }
   // Compatibility only for older hosts and callers without tree support.

@@ -8,7 +8,7 @@
 | 发行版 | npm `dsh-plugin-subscriptions@0.9.12`（tarball shasum `a3aff899f615cec19f56b4bf11026a6cbf696382`，integrity `sha512-OHW6LsNjmfQ7gFZ734Lbz9iVtrPeWAaQz2sAzSezNDgyNGpEBzvLufGhzwffh1VgWz2TW8AMJ/JpgBec5Lscrg==`） |
 | 上游 gitHead | `b8023110864494acefc6f5963c2a197d85dda20c`（package.json 的 `gitHead` 字段；无对应 tag 时以此为准） |
 | 许可 | MIT（原文见本目录 `LICENSE`，随快照分发，见下「MIT 许可原文保留位置」） |
-| 解包体积 | 上游 npm 包 2,063,168 B / 143 文件；本目录裁掉源映射与类型声明后 **1,431,441 B / 72 文件**（见差异 #4 与后续本仓回归测试） |
+| 解包体积 | 上游 npm 包 2,063,168 B / 143 文件；本目录裁掉源映射与类型声明后 **1,431,352 B / 72 文件**（见差异 #4 与后续本仓回归测试） |
 | 定位 | 把 ChatGPT(Codex)/Claude/Grok/Copilot 订阅当 LLM provider；OAuth 在 Settings → Subscriptions |
 
 ## 为什么 vendor（而不是直接依赖 npm 版本）
@@ -26,7 +26,7 @@
 | --- | --- | --- | --- |
 | 1 |  `package.json` | 删除 `devDependencies`、`scripts`、`packageManager`、`pnpm` 四个字段 | 本仓只消费**已构建的** `lib/`（npm 发布产物），不在此目录编译或安装。保留这些字段只会让 `check-contract.mjs` 的版本钉与构建期工具链产生无意义漂移（实测：21 条 `@deepseek-ai/dsh-*` devDep 钉在 `0.2.1-rc.2`，与本仓基线 `0.2.1-rc.3` 不符） |
 | 2 |  `package.json` | `undici` 从 `dependencies: "^7.0.0"` 改为 `peerDependencies: ">=8.11.2"` | 由引擎提供同一份实例，不物化第二份（省 1.5 MB / 195 文件、省一份锁版本）。8.x 可用性见下「undici 7→8 判定」 |
-| 3 |  `package.json` | `@deepseek-ai/dsh-{attachment,home-paths,llm,tools,web}` 的 peer 区间随 Harness 升级更新为精确 `0.4.0-rc.2`，`@deepseek-ai/cordis` → `4.3.0`，`@deepseek-ai/schemastery` → `3.21.0` | 上游写的是 `>=0.2.0-rc.2 \|\| >=0.2.1-0` 这类**过宽区间**。本仓的 `check-contract.mjs` §6 要求注入集内每个包的 dsh peer 必须等于运行时版本（过宽区间 = 未判兼容），且宽区间在 pre-release 语义下也可能误判满足。收窄到运行时版本是既有约定（对照 `vendor/dshmarketplace-plugin` 的同款处置） |
+| 3 |  `package.json` | `@deepseek-ai/dsh-{attachment,home-paths,llm,tools,web}` 的 peer 区间收窄为精确 `0.4.0-rc.1`，`@deepseek-ai/cordis` → `4.3.0`，`@deepseek-ai/schemastery` → `3.21.0` | 上游写的是 `>=0.2.0-rc.2 \|\| >=0.2.1-0` 这类**过宽区间**。本仓的 `check-contract.mjs` §6 要求注入集内每个包的 dsh peer 必须等于运行时版本（过宽区间 = 未判兼容），且宽区间在 pre-release 语义下也可能误判满足。收窄到运行时版本是既有约定（对照 `vendor/dshmarketplace-plugin` 的同款处置） |
 | 4 |  文件面 | 删除 `lib/client.js.map`（283,738 B）与全部 68 个 `*.d.ts`（279,316 B） | 与快照既有裁剪口径一致：`slim.json` 的 `sourcemapDelete`（全树 `.map`）与 `extensionDelete`（引擎子树 `.d.ts`）。二者在运行期零消费者——Node 执行 `lib/*.js`，源映射与类型声明不参与；`inject-all.py` 本来也只注入 `lib/**` 且排除 `.map`。留在 vendor 里只会让「仓库体积」与「快照体积」两套数字各说一套 |
 | 5 |  `lib/http.js`、`lib/index.js` | **代理面安全修（issue #1282）**：新增 `urlCredentials()`（从 URL userinfo 取凭据）与 `redactProxyUrl()`（剥掉 userinfo）；`proxyGetConfig` 回包不再带 URL 内嵌密码（直接剥掉而非打码），`passwordSet` 把 URL 内嵌密码也算作「已设置」；`normalizeConfig` 把 userinfo 提升为独立的 `username`/`password` 字段；`parseProxyUrl` 的错误文案改走 `redactProxyUrl` | 上游把密码当作配置里的一等字段，但**也接受**代理客户端通行的 `http://user:pass@host:port` 写法。后者的密码活在 `url` 里，于是同一条 `url` 被原样回给浏览器（页面输入框与状态行显示明文）、`passwordSet` 恒 `false`、校验失败的报错把整条 URL 连密码写进文案。属于**机密外泄**而非风格问题，故对上游运行时代码做最小改动；判据见 `scripts/subs-proxy-secrets.test.mjs`（随机串夹具 + 序列化后全舰搜索 0 命中） |
 | 6 |  `lib/translate/sse.js`、`lib/translate/{chat-completions,responses,anthropic}.js`、`lib/providers/common.js`、`lib/providers/{claude,codex,copilot,grok}.js` | **SSE 面加固（issue #1284）**：① `parseSse` 增加 `MAX_PENDING_CHARS`（8 MiB，推导见该常量注释：上限由「单个合法帧」决定，而单个合法帧的上界是仓库的 5 MiB 附件上限的 base64 形态，不是响应总长度），超限即失败关闭并报出实收长度；② `idleWatchdog` 把「字节进展」与「帧进展」拆成两个时钟，新增 `progress()`/`event()`/`snapshot()`/`stallReport()`，`TIMEOUT` 错误带上现场快照并可区分 `idle`（零字节，中止）/`trickling`（有字节无帧，不中止但可观测）/`healthy`；③ EOF 时派发未以空行收尾的最后一帧（SSE 规范允许这种收尾） | ① 一条不换行的响应流能把宿主内存吃光，而「空闲超时」这道防线正好被同一股流量关掉（每 chunk 重置）；② 没有可观测事实时「慢但在走」与「真卡住」无法区分，改计时器也无法验收；③ 服务端以「末帧不补空行」收尾是规范允许的，原实现让整轮对话报 `STREAM_CLOSED` 且文案指向网络。三项都只在构造字节流上复现，判据见 `scripts/subs-sse-limits.test.mjs` |
@@ -47,9 +47,8 @@
 
 | 21 |  `lib/providers/catalog-refresh.js`、`lib/index.js` | **启动首拍目录刷新延后（冷启动首屏优化）**：① `startCatalogRefresh()` 新增可选延迟参数（默认 `0` 保持兼容，支持 `{ initialDelayMs }` 或数值传参），`initialDelayMs > 0` 时用 `setTimeout` + `unref?.()` 延后首拍，取消句柄同时清理首拍定时器、周期定时器并 `controller.abort()`；② `apply()` 传入 `{ initialDelayMs: 15_000 }`；两份副本同步改，全部路由、适配器注册、静态目录与手动刷新契约不变 | 冷启动时 `apply()` 原先同步触发 `startCatalogRefresh` 首拍，立即对已配置供应商并发 `listOwnModels` 网络发现请求，与首屏抢占资源；延后 15 秒避开首屏窗口并保证 dispose/HMR 时零残留触发。另经评估保留 `apply()` 内的无阻塞 `loadModelDefaults()`：因四个适配器 `resolveOwnModel()` 与 `modelDefaults.catalog()` 均同步读取 `defaultEffortOf`，若移至 15 秒后会导致首屏期内用户默认推理档失效。回归：`vendor/dsh-plugin-subscriptions/test/catalog-refresh-defer.test.mjs`（5 例） |
 | 22 | `lib/providers/common.js`、`lib/index.js` | **登出与会话读取（#1588 后续）**：从第一次异步读取前记录代次，读取返回及刷新成功、失败均核验；打包入口只作废所选账号及其别名。回归：`test/logout-read-race.test.mjs` 的合成会话及 `test/logout-inflight-refresh.test.mjs` 的确定性刷新信号。 |
-| 23 | `lib/auth/oauth-flow.js` | Android OAuth 回跳的 fallback applicationId 从 `com.dsharnessmobile.shell` 改为 `com.harness.shell`；运行时有 `DSH_APP_ID` 时仍优先使用注入值。 | Android 壳的正式 `applicationId` 已迁至 `com.harness.shell`，Manifest 的 callback scheme 随之迁移。同步静态默认值可让未注入 `DSH_APP_ID` 的回环页仍能打开壳。 |
 
-**未改动**：`lib/` 下运行时代码**除上表第 5、6、8、9、10、11、12、13、14、15、16、17、18、19、20、21、22、23 条所列代理面、SSE 面、宿主样式面、命令标题 locale、登出竞态、Android 回环页、OAuth 超时、Copilot 限流误判、Claude Code 导入账号的同步标记透传、启动首拍目录刷新延后与 applicationId fallback 更新外**逐字节保持上游（仅另删上表第 4 条的 `.map` / `.d.ts`）（含 provider 实现、OAuth 凭据交换、token 存储路径 `~/.dsh/plugins/subscriptions/auth.json` 与其 0600 权限）、`cordis.patch.yml`、`README.md`、`LICENSE`。`test/claude-keychain-bound-1589.test.mjs` 与 `test/catalog-refresh-defer.test.mjs` 为本仓自有回归（上游无 test 目录），不属于上游字节。
+**未改动**：`lib/` 下运行时代码**除上表第 5、6、8、9、10、11、12、13、14、15、16、17、18、19、20、21、22 条所列代理面、SSE 面、宿主样式面、命令标题 locale、登出竞态、Android 回环页、OAuth 超时、Copilot 限流误判、Claude Code 导入账号的同步标记透传与启动首拍目录刷新延后外**逐字节保持上游（仅另删上表第 4 条的 `.map` / `.d.ts`）（含 provider 实现、OAuth 凭据交换、token 存储路径 `~/.dsh/plugins/subscriptions/auth.json` 与其 0600 权限）、`cordis.patch.yml`、`README.md`、`LICENSE`。`test/claude-keychain-bound-1589.test.mjs` 与 `test/catalog-refresh-defer.test.mjs` 为本仓自有回归（上游无 test 目录），不属于上游字节。
 
 ## 我们删了什么、为什么
 

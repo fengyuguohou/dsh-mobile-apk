@@ -4,14 +4,10 @@ import { callbackReceivedPage, OAuthFlowManager } from '../vendor/dsh-plugin-sub
 
 test('Android OAuth callback validates state before offering a credential-free return to DeepCode', async (t) => {
   const previous = process.env.DSH_APP_VERSION;
-  const previousAppId = process.env.DSH_APP_ID;
   process.env.DSH_APP_VERSION = '0.14.11';
-  process.env.DSH_APP_ID = 'com.harness.shell';
   t.after(() => {
     if (previous === undefined) delete process.env.DSH_APP_VERSION;
     else process.env.DSH_APP_VERSION = previous;
-    if (previousAppId === undefined) delete process.env.DSH_APP_ID;
-    else process.env.DSH_APP_ID = previousAppId;
   });
   const manager = new OAuthFlowManager();
   const attempt = await manager.start('codex', {
@@ -36,8 +32,7 @@ test('Android OAuth callback validates state before offering a credential-free r
   assert.equal(accepted.headers.get('referrer-policy'), 'no-referrer');
   const page = await accepted.text();
   assert.match(page, /已收到授权/);
-  assert.match(page, /intent:\/\/oauth-return#Intent;scheme=com\.harness\.shell;package=com\.harness\.shell;end/);
-  assert.match(page, /com\.harness\.shell:\/\/oauth-return/);
+  assert.match(page, /intent:\/\/oauth-return#Intent;scheme=com\.dsharnessmobile\.shell;package=com\.dsharnessmobile\.shell;end/);
   assert.equal(page.includes(attempt.state), false);
   assert.doesNotMatch(page, /synthetic-auth-code|Login successful/);
   assert.equal(await code, 'synthetic-auth-code');

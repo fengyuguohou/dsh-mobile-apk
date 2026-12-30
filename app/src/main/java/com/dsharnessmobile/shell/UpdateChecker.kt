@@ -44,7 +44,7 @@ import java.net.URL
 object UpdateChecker {
 
   private const val TAG = "dsh-update"
-  internal const val REPO = "fengyuguohou/dsh-mobile-apk"
+  private const val REPO = "kelai141/dsh-mobile-apk"
 
   /**
    * 镜像前缀表（**与下载站 `webpages/src/assets/release.js` 的 `MIRROR_TEMPLATES` 逐条同序**）。
@@ -62,7 +62,7 @@ object UpdateChecker {
   private const val API = "https://api.github.com"
 
   /** 下载站地址（Pages 部署；`data/releases.json` 是确认链的第 4 档——它不被任何 gh-proxy 类镜像代理）。 */
-  internal const val SITE_URL = "https://github.com/fengyuguohou/dsh-mobile-apk/releases/"
+  private const val SITE_URL = "https://kelai141.github.io/dsh-mobile-apk/"
 
   /** 更新包落点（已在 file_paths.xml 的 Documents/dshdata 映射内，零新映射）。 */
   fun updatesDir(context: Context): File =

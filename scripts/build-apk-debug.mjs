@@ -12,7 +12,7 @@
 //
 // 版本号规则（本脚本唯一负责的两条事实）：
 //   ① versionName = <当前树 gradle 的 versionName 基线>-<随机 8 位 ASCII 字母数字>-dev
-//      例：0.16.0-x7K2mQ9z-dev。随机段用 crypto.randomInt，字符集 A-Za-z0-9（62 位，约 2.18e14 组合）；
+//      例：0.15.0-x7K2mQ9z-dev。随机段用 crypto.randomInt，字符集 A-Za-z0-9（62 位，约 2.18e14 组合）；
 //      **刻意不用全可打印 ASCII**：产物名会进 URL、adb 命令、tar 成员名与 GHA artifact 名，
 //      空格/引号/glob 字符只会制造转义事故，换不来任何熵。
 //   ② 默认安装号 = max(公开版本号对应的安装号, 已确认发布安装号) + 1。
@@ -55,7 +55,7 @@ export const DEV_MARKER = 'dev'
 /** versionCode 上限：Play 与 Gradle int 同口径（2100000000）。 */
 export const MAX_VERSION_CODE = 2100000000
 /** 产物包名：产物名里的包名必须与 app/build.gradle.kts 的 namespace 一致。 */
-export const PACKAGE_NAME = 'com.harness.shell'
+export const PACKAGE_NAME = 'com.dsharnessmobile.shell'
 /** 受支持 ABI（与 build-apk.mjs / elf-check.mjs 同一口径）。 */
 export const SUPPORTED_ABIS = ['arm64', 'x86_64']
 /** snapshot 内 usr/bin/node 的 ELF machine 名（elf-check.mjs 的判据口径）。 */

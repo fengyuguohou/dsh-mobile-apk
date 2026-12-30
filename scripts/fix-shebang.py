@@ -3,7 +3,7 @@
 
 扫描 usr/bin、usr/libexec 与 usr/lib 下的文本脚本，做两类重写：
 A. 编译期残留的 /data/data/com.termux/files/usr 前缀 → 内嵌应用前缀
-   /data/user/0/com.harness.shell/files/usr，同时迁移旧壳基座 com.dsharnessmobile.shell 脚本。
+   /data/user/0/com.dsharnessmobile.shell/files/usr（Termux 官方包按旧前缀编译）。
 B. 裸 `#!/usr/bin/env <cmd>` 形式（issue apk#83：node 包 bin 脚本的标准头）→
    `#!<new_prefix>/usr/bin/env <cmd>`——Android 内核在根文件系统解析 `/usr/bin/env`,
    应用沙箱内不存在该路径,凡经 execve 直启的脚本（如 dsh plugin add → pnpm 拉起
@@ -17,7 +17,6 @@ B. 裸 `#!/usr/bin/env <cmd>` 形式（issue apk#83：node 包 bin 脚本的标�
 使清单反映最终树（第 6 步之后还会写 usr/bin 下的 shim、并做清单驱动的裁剪）。
 """
 import os
-import re
 import sys
 
 
@@ -25,7 +24,7 @@ def main():
     args = [a for a in sys.argv[1:] if a != '--manifest-only']
     manifest_only = '--manifest-only' in sys.argv
     usr = args[0]
-    new_prefix = args[1] if len(args) > 1 else '/data/user/0/com.harness.shell/files/usr'
+    new_prefix = args[1] if len(args) > 1 else '/data/user/0/com.dsharnessmobile.shell/files/usr'
     # 第三个参数（可选）：把「确实是文本脚本」的相对路径清单写到这个文件。
     #
     # 为什么要有清单：设备侧的首启前缀重写必须扫全树才能判断哪些文件是脚本，
@@ -34,13 +33,7 @@ def main():
     # 这些文件读头，顺手记下清单，运行时就能只按清单校验，不必再遍历整棵树。
     manifest_path = args[2] if len(args) > 2 else None
     manifest = []
-    source_prefixes = (
-        '/data/data/com.termux/files/usr',
-        '/data/data/com.dsharnessmobile.shell/files/usr',
-    )
-    source_prefix_re = re.compile(
-        r'/data/user/\d+/com\.(?:termux|dsharnessmobile\.shell)/files/usr(?=/|\s|$)'
-    )
+    old_prefix = '/data/data/com.termux/files/usr'
     dirs = [os.path.join(usr, 'bin'), os.path.join(usr, 'libexec'), os.path.join(usr, 'lib')]
     fixed = 0
     skipped = 0
@@ -67,14 +60,10 @@ def main():
                     with open(p, 'r', encoding='utf-8', errors='replace') as f:
                         text = f.read()
                     rewritten = text
-                    # A 类：Termux 来源与旧壳基座的脚本前缀。
-                    source_first = rewritten.split('\n', 1)[0]
-                    had_source_prefix = any(prefix + '/' in source_first for prefix in source_prefixes) \
-                        or source_prefix_re.search(source_first) is not None
-                    if had_source_prefix:
-                        for prefix in source_prefixes:
-                            rewritten = rewritten.replace(prefix + '/', new_prefix + '/')
-                        rewritten = source_prefix_re.sub(new_prefix, rewritten)
+                    # A 类：编译期 baked 的 com.termux 前缀。
+                    had_termux = b'com.termux' in head and old_prefix in rewritten
+                    if had_termux:
+                        rewritten = rewritten.replace(old_prefix, new_prefix)
                     # B 类：裸 `#!/usr/bin/env `（无 com.termux、非绝对解释器路径）。
                     # 仅当场验证 shebang 行确实以 /usr/bin/env 开头,避免误伤
                     # `#!/bin/sh`/`#!/system/bin/sh` 等合法非 env 形式。
@@ -86,7 +75,7 @@ def main():
                     # scan-build/avbtool 等经 A 类后又被 B 类双写）。故 B 类仅处理
                     # 既无 com.termux、又无 new_prefix 的原始裸 env 行。
                     first = rewritten.split('\n', 1)[0]
-                    if (not had_source_prefix) and (new_prefix not in first) \
+                    if (not had_termux) and (new_prefix not in first) \
                             and first.startswith('#!') and '/usr/bin/env' in first:
                         rewritten = first.replace('/usr/bin/env', f'{new_prefix}/bin/env') \
                             + rewritten[len(first):]

@@ -15,7 +15,7 @@ import android.net.Uri
  */
 internal object OAuthReturnLink {
   /** 与 AndroidManifest 里 intent-filter 的 scheme 逐字一致。 */
-  const val SCHEME = BuildConfig.APPLICATION_ID
+  const val SCHEME = "com.dsharnessmobile.shell"
 
   /** host 段：`oauth-return`，语义是「授权页已收到回调」。 */
   const val HOST = "oauth-return"

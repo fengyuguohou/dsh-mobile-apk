@@ -22,7 +22,6 @@ import {
   UNPACKED_DIR,
   createHostAssetIO,
   createLinuxBootstrapConfig,
-  nativeLibraryDirMatchesShellPackage,
   linuxEnvironmentRoot,
   retainedArchiveFor,
   stagedDirectoryFor,
@@ -160,32 +159,13 @@ test('the APK native library directory reaches the runtime plugin config', async
   const config = createLinuxBootstrapConfig({
     filesDir,
     appVersion: '0.15.0',
-    nativeLibDir: '/data/app/~~x==/com.harness.shell-~~y==/lib/arm64',
+    nativeLibDir: '/data/app/~~x==/com.dsharnessmobile.shell-~~y==/lib/arm64',
   })
   const runtime = config.runtimePluginConfig
-  assert.equal(runtime.nativeLibDir, '/data/app/~~x==/com.harness.shell-~~y==/lib/arm64')
+  assert.equal(runtime.nativeLibDir, '/data/app/~~x==/com.dsharnessmobile.shell-~~y==/lib/arm64')
   // The asset adapter must survive the spread: install still downloads and
   // extracts through it.
   assert.equal(typeof runtime.downloadAsset, 'function')
-})
-
-test('native library package validation supports multi-user data roots and the new package', () => {
-  const env = { DSH_FILES_DIR: '/data/user/10/com.harness.shell/files' }
-  assert.equal(
-    nativeLibraryDirMatchesShellPackage('/data/app/~~x==/com.harness.shell-~~y==/lib/arm64', env),
-    true,
-  )
-  assert.equal(
-    nativeLibraryDirMatchesShellPackage('/data/app/~~x==/com.harness.shell-~~y==/lib/arm64', {
-      ...env,
-      DSH_SHELL_PACKAGE: 'bad/package',
-    }),
-    false,
-  )
-  assert.equal(
-    nativeLibraryDirMatchesShellPackage('/data/app/~~x==/com.other.shell-~~y==/lib/arm64', env),
-    false,
-  )
 })
 
 test('an absent native library directory leaves the runtime config untouched', async () => {

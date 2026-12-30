@@ -18,7 +18,7 @@ import org.junit.Test
  */
 class SnapshotPrefixRewriteTest {
 
-  private val pkg = BuildConfig.APPLICATION_ID
+  private val pkg = "com.dsharnessmobile.shell"
   private val usr0 = "/data/user/0/$pkg/files/usr"
   private val usr10 = "/data/user/10/$pkg/files/usr"
 
@@ -44,21 +44,6 @@ class SnapshotPrefixRewriteTest {
     val out = SnapshotPrefixRewrite.relocateBakedUsrPrefix(text, pkg, usr10)
     assertTrue("构建期烧的 user 0 前缀必须换成本机 usrDir：" + out, out.contains(usr10))
     assertFalse("不得留下构建期前缀", out.contains(usr0))
-  }
-
-  @Test
-  fun legacyPackageBakedPrefixIsRelocatedIntoTheNewApplicationDataDir() {
-    val legacyUsr = "/data/user/0/com.dsharnessmobile.shell/files/usr"
-    val actualUsr = "/data/user/10/$pkg/files/usr"
-    val shebang = "#!/system/bin/sh\\nexec \\\"$legacyUsr/bin/node\\\" \\\"\\$@\\\"\\n"
-    val rewritten = SnapshotPrefixRewrite.relocateBakedUsrPrefix(shebang, pkg, actualUsr)
-    assertTrue(rewritten.contains(actualUsr))
-    assertFalse(rewritten.contains(legacyUsr))
-
-    val config = "bashPath: /data/data/com.dsharnessmobile.shell/files/usr/bin/bash\\n"
-    val relocated = SnapshotPrefixRewrite.relocateBakedFilesPrefix(config, pkg, "/data/user/10/$pkg/files")
-    assertTrue(relocated.contains("/data/user/10/$pkg/files/usr/bin/bash"))
-    assertFalse(relocated.contains("/data/data/com.dsharnessmobile.shell/files"))
   }
 
   @Test

@@ -45,7 +45,7 @@ const MAX_CONTENT_BYTES = 256 * 1024 * 1024
 
 /** 临时工作区（与壳侧 FileIncoming.tmpWorkspace 一致；环境注入 DSH_HOME 决定配置根） */
 function tmpWorkspace(): string {
-  const dshHome = process.env.DSH_HOME ?? '/data/user/0/com.harness.shell/files/home/.dsh'
+  const dshHome = process.env.DSH_HOME ?? '/data/user/0/com.dsharnessmobile.shell/files/home/.dsh'
   return join(dshHome, 'workspaces', 'incoming')
 }
 

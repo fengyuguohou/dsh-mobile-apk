@@ -45,9 +45,7 @@ const wrapperSectionOf = (text) => {
 }
 const PROFILE = join(repoRoot, 'scripts', 'profile-web.cordis.patch.yml')
 const WRAPPER_REL = 'libexec/dsh-node'
-const applicationId = /applicationId\s*=\s*"([^"]+)"/.exec(readFileSync(join(repoRoot, 'app', 'build.gradle.kts'), 'utf8'))?.[1]
-if (!applicationId) throw new Error('Missing Android applicationId')
-const PREFIX = '/data/data/' + applicationId + '/files/usr'
+const PREFIX = '/data/data/com.dsharnessmobile.shell/files/usr'
 
 const build = readFileSync(BUILD, 'utf8')
 const profile = readFileSync(PROFILE, 'utf8')

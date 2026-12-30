@@ -22,12 +22,11 @@
  * ------------------
  *  1. 相对链：保留（设备侧接受树内相对链）。
  *  2. 绝对链指向**本 App**：保留（设备侧按 runtimeCanon 接受）。两种写法都算本 App：
- *     `/data/data/com.harness.shell/...` 与别名 `/data/user/0/com.harness.shell/...`
+ *     `/data/data/com.dsharnessmobile.shell/...` 与别名 `/data/user/0/com.dsharnessmobile.shell/...`
  *     （Android 上 `/data/user/0/<pkg>` 是指向 `/data/data/<pkg>` 的别名；设备侧判据走
  *     `canonicalPath`，两种写法都解析进运行时根，**必须都保留**——实测 `usr/bin/{vi,editor,pager,nc}`
  *     就是 `/data/user/0/...` 写法，按「非 App 前缀即删」处理会误删可用的编辑器入口）。
- *  3. 绝对链指向 Termux 来源或旧壳 com.dsharnessmobile.shell 基座：剥前缀得树内候选路径，
- *     支持 `/data/data` 和 `/data/user/<n>`。存在则改写为**相对链**（功能等价，
+ *  3. 绝对链指向**旧 Termux 前缀**：剥前缀得树内候选路径 —— 存在则改写为**相对链**（功能等价，
  *     设备可解析）；不存在则删除（纯残留，留着只会在每台设备上被丢弃）。
  *  4. 其它绝对链：**原样保留**（维持现状）。本步只处理「已实测必然被设备丢弃」的旧前缀一类，
  *     顺手扩大删除面属于无依据的改动。
@@ -44,15 +43,13 @@ import { join, dirname, relative, resolve, sep } from 'node:path'
 /** 构建机 Termux 数据根（旧前缀）。 */
 export const OLD_DEVICE_PREFIX = '/data/data/com.termux/files'
 /** 本 App 运行时根（快照内 `usr`/`home` 最终落点）。 */
-export const APP_DEVICE_PREFIX = '/data/data/com.harness.shell/files'
+export const APP_DEVICE_PREFIX = '/data/data/com.dsharnessmobile.shell/files'
 /** 本 App 的别名写法：Android 上 `/data/user/0/<pkg>` 指向 `/data/data/<pkg>`（多用户时为 /data/user/<n>）。 */
-const APP_DEVICE_ALIAS_RE = /^\/data\/user\/\d+\/com\.harness\.shell\/files(?:\/|$)/
-// 旧壳基座与 Termux 来源在新应用里都需映射到归档树内。
-const SOURCE_DEVICE_PREFIX_RE = /^\/data\/(?:data\/com\.(?:termux|dsharnessmobile\.shell)|user\/\d+\/com\.(?:termux|dsharnessmobile\.shell))\/files(?:\/|$)/
+const APP_DEVICE_ALIAS_RE = /^\/data\/user\/\d+\/com\.dsharnessmobile\.shell\//
 
 /** 该绝对目标是否指向本 App（`data/data` 或 `data/user/<n>` 两种写法）。 */
 export function isAppAbsoluteTarget(target) {
-  return target === APP_DEVICE_PREFIX || target.startsWith(APP_DEVICE_PREFIX + '/') || APP_DEVICE_ALIAS_RE.test(target)
+  return target.startsWith(APP_DEVICE_PREFIX) || APP_DEVICE_ALIAS_RE.test(target)
 }
 
 /**
@@ -95,9 +92,8 @@ export function sanitizeSymlinks(stageRoot, dirs, opts = {}) {
           stats.keptAppAbsolute++
           continue
         }
-        const sourcePrefix = SOURCE_DEVICE_PREFIX_RE.exec(target)
-        const relInTree = sourcePrefix
-          ? target.slice(sourcePrefix[0].length)
+        const relInTree = target.startsWith(OLD_DEVICE_PREFIX)
+          ? target.slice(OLD_DEVICE_PREFIX.length).replace(/^\//, '')
           : null
         if (relInTree === null || relInTree === '') {
           // 非旧前缀、也非本 App 的绝对链：不在本步的处理面内，原样保留（见模块 KDoc 第 4 条）。

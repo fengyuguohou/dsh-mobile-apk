@@ -157,7 +157,7 @@ test('ABI -> -PnativeControlAbis：与 native/phone-control-core/build-config.js
 })
 
 // ── 产物形态判据（调试包 = 发布判据的相反结论）────────────────────────────
-const badging = ({ debuggable = true, versionName = '0.16.0-x7K2mQ9z-dev', versionCode = '97', pkg = PACKAGE_NAME } = {}) => [
+const badging = ({ debuggable = true, versionName = '0.15.0-x7K2mQ9z-dev', versionCode = '71', pkg = PACKAGE_NAME } = {}) => [
   "package: name='" + pkg + "' versionCode='" + versionCode + "' versionName='" + versionName + "' platformBuildVersionName='16'",
   "minSdkVersion:'26'",
   "targetSdkVersion:'34'",
@@ -166,7 +166,7 @@ const badging = ({ debuggable = true, versionName = '0.16.0-x7K2mQ9z-dev', versi
   "launchable-activity: name='com.dsharnessmobile.shell.MainActivity'  label='' icon=''",
 ].join('\n')
 
-const expected = { versionName: '0.16.0-x7K2mQ9z-dev', versionCode: 97 }
+const expected = { versionName: '0.15.0-x7K2mQ9z-dev', versionCode: 71 }
 
 test('产物形态：调试包必须是 debuggable 且版本字段逐字相符', () => {
   const verdict = evaluateDebugBadging({ exitCode: 0, output: badging(), spawnError: null, expected })
@@ -265,7 +265,7 @@ test('MANIFEST 负控：不存在的资产、被截断的行、非十六进制�
 test('安装号取已发包与当前公开版的较大值，历史发布覆盖必须绑定提交', () => {
   const old = 'versionName = "0.15.0-preview"\nversionCode = providers.gradleProperty("versionCode").getOrElse("85").toInt()'
   const tag = 'v0.15.0-preview-2'
-  const current = { versionName: '0.16.0', versionCode: 96 }
+  const current = { versionName: '0.15.0-preview-3', versionCode: 95 }
   const issued = releasedVersionCode(tag, 'bee1261d1f8b1f7c548dae913e4d39a917c60e5e', old, current)
   assert.equal(issued, 90)
   assert.equal(debugVersionCode(95, issued), 96)

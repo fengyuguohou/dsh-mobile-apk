@@ -6,13 +6,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { current } from './harness-candidate.mjs'
 import { checkReleaseSource, shellIdentity } from './shell-identity.mjs'
-import { checkReleaseCua } from './stage-release-cua.mjs'
 
 // Source preparation runs on an untouched commit. Staging intentionally changes
 // the isolated project, so later checks bind its HEAD and the prepared receipts.
 export function localPreviewIdentity(root, source, env = process.env, { clean = false } = {}) {
   if (env.DSH_LOCAL_PREVIEW_3 !== 'true') return null
-  const conflicts = /^(DSH_RC2_|DSH_CUA\d|DSH_PREVIEW_3$|DSH_RELEASE_016$|GITHUB_(WORKFLOW_REF|RUN_ID|SHA)$)/
+  const conflicts = /^(DSH_RC2_|DSH_CUA\d|DSH_PREVIEW_3$|GITHUB_(WORKFLOW_REF|RUN_ID|SHA)$)/
   assert(!Object.keys(env).some(key => conflicts.test(key) && env[key])
     && env.GITHUB_ACTIONS !== 'true' && !env.ORG_GRADLE_PROJECT_versionCode && !env.ORG_GRADLE_PROJECT_versionNameSuffix,
   'local preview cannot mix Actions, release, test or version overrides')
@@ -24,22 +23,16 @@ export function localPreviewIdentity(root, source, env = process.env, { clean = 
   if (clean) assert.equal(git('status', '--porcelain=v1', '--untracked-files=normal', '--ignore-submodules=none'), '',
     'local preview requires clean committed inputs')
   const identity = shellIdentity()
-  assert.deepEqual(identity, { versionName: '0.16.0', versionCode: 96 }, 'wrong local preview identity')
+  assert.deepEqual(identity, { versionName: '0.15.0-preview-3', versionCode: 95 }, 'wrong local preview identity')
   return identity
 }
 
 export function previewCuaStage(root, abi, env = process.env) {
   const local = env.DSH_LOCAL_PREVIEW_3 === 'true'
-  const firstRelease = env.DSH_RELEASE_016 === 'true' && env.GITHUB_WORKFLOW_REF?.includes('/release-arm64.yml@')
-  const tagged = env.DSH_PREVIEW_3 === 'true' || env.DSH_RELEASE_016 === 'true'
+  const tagged = env.DSH_PREVIEW_3 === 'true'
   const receipt = '.deploy-tmp/rc1-inputs.json'
-  const read = name => readFileSync(join(root, name), 'utf8').replaceAll('\r\n', '\n')
-  if (firstRelease) {
-    checkReleaseCua(root, env)
-    assert(abi === 'arm64' && !existsSync(join(root, receipt)), 'unexpected ARM64 release inputs')
-    return checkProvider(read)
-  }
   if (!local && !tagged && !existsSync(join(root, receipt))) return false
+  const read = name => readFileSync(join(root, name), 'utf8').replaceAll('\r\n', '\n')
   const input = JSON.parse(read(receipt))
   assert(local ? input.localPreview === true : !Object.hasOwn(input, 'localPreview'), 'mismatched local preview receipt')
   if (!local && !tagged) return false
@@ -56,10 +49,6 @@ export function previewCuaStage(root, abi, env = process.env) {
     && input.version === current.version && input.commit === current.commit && input.lock === current.lockSha256
     && input.versionName === identity.versionName && input.versionCode === identity.versionCode,
   'preview requires its matching ABI, source, lock and public identity')
-  return checkProvider(read)
-}
-
-function checkProvider(read) {
   const phone = JSON.parse(read('plugins/dsh-android-phone-control/package.json'))
   assert(phone.main === 'lib/android-cua-production.mjs' && phone.exports?.['.'] === './' + phone.main,
     'preview requires the managed phone provider entry')

@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync, lstatSync, readlinkSync, w
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { sanitizeSymlinks, OLD_DEVICE_PREFIX, APP_DEVICE_PREFIX, isAppAbsoluteTarget } from './lib/symlink-sanitize.mjs'
+import { sanitizeSymlinks, OLD_DEVICE_PREFIX } from './lib/symlink-sanitize.mjs'
 
 /** 建一棵最小 stage 树：usr/bin + usr/lib，返回根路径。 */
 function makeStage() {
@@ -75,53 +75,6 @@ test('#1204 反向用例：树内合法旧前缀链仍必须改写为相对链�
     assert.equal(stats.rewrote, 1, '树内合法旧前缀链必须仍是 rewrote=1')
     assert.equal(stats.dropped, 0)
     assert.equal(readlinkSync(ok), join('..', 'lib', 'real.so'), '改写结果必须是相对链 ../lib/real.so')
-  } finally {
-    rmSync(root, { recursive: true, force: true })
-  }
-})
-
-test('新应用前缀按完整路径段识别，旧包与相似包名不能命中', () => {
-  assert.equal(isAppAbsoluteTarget(APP_DEVICE_PREFIX + '/usr/bin/sh'), true)
-  assert.equal(isAppAbsoluteTarget('/data/user/10/com.harness.shell/files/usr/bin/sh'), true)
-  assert.equal(isAppAbsoluteTarget(APP_DEVICE_PREFIX + '-other/usr/bin/sh'), false)
-  assert.equal(isAppAbsoluteTarget('/data/data/com.dsharnessmobile.shell/files/usr/bin/sh'), false)
-})
-
-for (const prefix of ['/data/data/com.dsharnessmobile.shell/files', '/data/user/0/com.dsharnessmobile.shell/files', '/data/user/10/com.dsharnessmobile.shell/files']) {
-  test('旧基座绝对链接迁移到树内相对路径 ' + prefix, (t) => {
-    const root = makeStage()
-    try {
-      writeFileSync(join(root, 'usr', 'lib', 'real.so'), 'ELF')
-      const link = join(root, 'usr', 'bin', 'legacy')
-      if (!trySymlink(prefix + '/usr/lib/real.so', link)) return t.skip('本机不允许建软链（EPERM）')
-      const stats = sanitizeSymlinks(root, ['usr'])
-      assert.equal(stats.rewrote, 1)
-      assert.equal(readlinkSync(link), join('..', 'lib', 'real.so'))
-      assert.equal(sanitizeSymlinks(root, ['usr']).rewrote, 0)
-    } finally {
-      rmSync(root, { recursive: true, force: true })
-    }
-  })
-}
-
-test('旧基座残留链删除，新应用与其它包绝对链保留', (t) => {
-  const root = makeStage()
-  try {
-    const targets = {
-      missing: '/data/data/com.dsharnessmobile.shell/files/usr/lib/missing.so',
-      current: APP_DEVICE_PREFIX + '/usr/lib/current.so',
-      alias: '/data/user/10/com.harness.shell/files/usr/lib/current.so',
-      other: '/data/data/com.dsharnessmobile.shell.other/files/usr/lib/other.so',
-    }
-    for (const [name, target] of Object.entries(targets)) {
-      if (!trySymlink(target, join(root, 'usr', 'bin', name))) return t.skip('本机不允许建软链（EPERM）')
-    }
-    const stats = sanitizeSymlinks(root, ['usr'])
-    assert.equal(stats.dropped, 1)
-    assert.equal(stats.keptAppAbsolute, 2)
-    assert.equal(stats.keptOtherAbsolute, 1)
-    assert.equal(lstatSync(join(root, 'usr', 'bin', 'missing'), { throwIfNoEntry: false }), undefined)
-    for (const name of ['current', 'alias', 'other']) assert.equal(readlinkSync(join(root, 'usr', 'bin', name)), targets[name])
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

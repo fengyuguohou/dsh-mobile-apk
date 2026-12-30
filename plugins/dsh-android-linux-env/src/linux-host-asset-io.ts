@@ -199,25 +199,14 @@ function verifyRootfsInWorker(tree: string): Promise<void> {
 }
 
 // The host supplies ApplicationInfo.nativeLibraryDir. Older shells have only the worker.
-export function nativeLibraryDirMatchesShellPackage(
-  nativeLibDir: string,
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
-  const directory = resolve(nativeLibDir)
-  const parts = relative('/data/app', directory).split(sep)
-  const packageFromFilesDir = (env.DSH_FILES_DIR ?? env.DSH_HOME)?.match(
-    /^\/data\/(?:user\/\d+|data)\/([^/]+)\/files(?:\/|$)/,
-  )?.[1]
-  const shellPackage = env.DSH_SHELL_PACKAGE?.trim() || packageFromFilesDir || 'com.harness.shell'
-  return /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/.test(shellPackage) &&
-    directory.startsWith('/data/app/') && parts.at(-3)?.startsWith(shellPackage + '-') === true &&
-    parts.at(-2) === 'lib' && ['arm64', 'x86_64'].includes(parts.at(-1) ?? '')
-}
-
 async function tryNativeRootfsVerification(tree: string, nativeLibDir?: string): Promise<boolean> {
   if (process.platform !== 'android' || !nativeLibDir) return false
   const directory = resolve(nativeLibDir)
-  if (!nativeLibraryDirMatchesShellPackage(directory)) return false
+  const parts = relative('/data/app', directory).split(sep)
+  if (!directory.startsWith('/data/app/') || !parts.at(-3)?.startsWith('com.dsharnessmobile.shell-') ||
+      parts.at(-2) !== 'lib' || !['arm64', 'x86_64'].includes(parts.at(-1) ?? '')) {
+    return false
+  }
   const binary = join(directory, 'libdsh_rootfs_verify.so')
   let installed: string
   try {

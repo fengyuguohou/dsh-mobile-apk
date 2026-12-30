@@ -38,12 +38,6 @@ import java.io.File
 class UpdateCheckerTest {
 
   @Test
-  fun updateSourcesPointAtTheForkReleaseRepository() {
-    assertEquals("fengyuguohou/dsh-mobile-apk", UpdateChecker.REPO)
-    assertTrue(UpdateChecker.SITE_URL.startsWith("https://github.com/fengyuguohou/dsh-mobile-apk/releases/"))
-  }
-
-  @Test
   fun newerTagsAreDetected() {
     assertTrue(UpdateChecker.isNewer("v0.13.8", "0.13.7fx-1"))
     assertTrue(UpdateChecker.isNewer("v0.14.0", "0.13.8"))
@@ -442,7 +436,7 @@ class UpdateCheckerTest {
     )
     // 下载地址按发布链形态拼出，镜像回退在 download() 里做。
     assertEquals(
-      "https://github.com/fengyuguohou/dsh-mobile-apk/releases/download/v0.14.9/dsh-mobile-apk-v0.14.9-arm64.apk",
+      "https://github.com/kelai141/dsh-mobile-apk/releases/download/v0.14.9/dsh-mobile-apk-v0.14.9-arm64.apk",
       a.apkUrl,
     )
     // x86_64 设备拿到的必须是本族的摘要（家族间不得串值）。

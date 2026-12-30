@@ -123,7 +123,7 @@ const isMain = Boolean(process.argv[1]) && realOrResolve(process.argv[1]) === re
  *   实测归档里 home/.dsh/profiles/node_modules/undici 是 **l 型、一跳、绝对目标**
  *   -> /root/.dsh-stage/<abi>/root/usr/lib/node_modules/@deepseek-ai/dsh/node_modules/undici
  *   即**宿主 stage 路径**（构建设备上不存在）。对照 undici-types 指向设备前缀
- *   设备前缀可被映射到归档 usr 树。旧壳基座的绝对链接由构建器相对化后进入归档。
+ *   /data/data/com.dsharnessmobile.shell/files/usr/... —— 那条是基座建的，正确。
  * 所以判据不能只「比字面前缀」，必须区分三种目标：
  *   · 相对目标：posix.normalize(linkDir + '/' + target) 必须等于 ENGINE_UNDICI；
  *   · 绝对目标：只接受设备前缀（/data/data/<pkg>/files/usr 或 /data/user/0/<pkg>/files/usr），
@@ -133,8 +133,8 @@ const isMain = Boolean(process.argv[1]) && realOrResolve(process.argv[1]) === re
  */
 const MAX_HOPS = 8
 const DEVICE_PREFIXES = [
-  '/data/data/com.harness.shell/files/usr',
-  '/data/user/0/com.harness.shell/files/usr',
+  '/data/data/com.dsharnessmobile.shell/files/usr',
+  '/data/user/0/com.dsharnessmobile.shell/files/usr',
 ]
 
 /** posix 风格规范化拼接（不碰真实文件系统）。 */
@@ -160,7 +160,7 @@ export function classifyTarget(linkDir, target) {
   if (raw.startsWith('/')) {
     for (const pre of DEVICE_PREFIXES) {
       if (raw === pre || raw.startsWith(pre + '/')) {
-        return { form: 'device', path: 'usr' + raw.slice(pre.length), raw }
+        return { form: 'device', path: raw.slice(pre.length).replace(/^\//, ''), raw }
       }
     }
     if (raw.includes('/.dsh-stage/') || raw.includes('.dsh-stage')) {

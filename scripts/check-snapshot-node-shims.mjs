@@ -76,7 +76,7 @@ const SHEBANG = '#!/system/bin/sh'
 // 自定位要素：前缀由 $0 反推。每条的 exec 行单独写在 SHIMS 里（见上）。
 const SELF_LOCATE = 'prefix=$(cd "$(dirname "$self")/.." && pwd)'
 // fix-shebang 面（N6）：本包名 —— 运行期重写器认的就是这个 pkg 的 usr 前缀。
-const PKG = 'com.harness.shell'
+const PKG = 'com.dsharnessmobile.shell'
 // 运行期重写器（SnapshotPrefixRewrite.kt）能修的前缀形态；shebang 脚本里出现的 /data/ 必须落在这里。
 const REWRITABLE_PREFIX_RE = new RegExp('^/data/(?:user/[0-9]+|data)/' + PKG.replace(/\./g, '\\.') + '/files/usr')
 // 缺陷 1 的反回归判据：构建期设备绝对前缀。宁可误报（shim 里本不该出现任何 /data/ 绝对路径），

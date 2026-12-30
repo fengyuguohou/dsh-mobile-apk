@@ -84,22 +84,6 @@ function runCommand(bin, args, options) {
     { ...merged, timeout: TEST_TIMEOUT_MS + 15_000 })
 }
 
-/** Keep the captured output intact while the console shows a short diagnostic. */
-function writePluginTestFailureLog(name, result, root = ROOT) {
-  const safeName = encodeURIComponent(String(name)).replaceAll('.', '%2E') || 'unnamed'
-  const directory = join(root, '.deploy-tmp', 'plugin-test-logs')
-  const path = join(directory, safeName + '.log')
-  try {
-    mkdirSync(directory, { recursive: true })
-    writeFileSync(path, (result.stdout ?? '') + (result.stderr ?? ''), 'utf8')
-    console.error('LOG   ' + name + '：完整 stdout + stderr 已保存至 ' + path)
-    return path
-  } catch (error) {
-    console.error('WARN  ' + name + '：无法保存完整测试日志：' + error.message)
-    return null
-  }
-}
-
 /** Convert a Windows drive path for the WSL npm installation when it exists. */
 function toWslPath(path) {
   // Resolve Windows junctions before WSL sees their Windows-style targets.
@@ -152,11 +136,9 @@ function installSubrepoDeps(dir, repo) {
     cwd, encoding: 'utf8', shell: process.platform === 'win32', timeout: TEST_TIMEOUT_MS,
   })
   if (r.error !== undefined && r.error !== null) {
-    writePluginTestFailureLog(repo + '-install', r)
     return { ok: false, note: String(r.error.code ?? r.error.message) }
   }
   if (r.status !== 0) {
-    writePluginTestFailureLog(repo + '-install', r)
     const tail = stripAnsi(((r.stdout ?? '') + (r.stderr ?? '')).trim()).split('\n').slice(-2).join(' / ')
     return { ok: false, note: 'exit ' + String(r.status) + (tail ? '：' + tail : '') }
   }
@@ -286,12 +268,10 @@ function buildOnDemand(pluginDir, plugin) {
   })
   const tail = stripAnsi(((r.stdout ?? '') + (r.stderr ?? '')).trim()).split('\n').slice(-3).join(' / ')
   if (r.error !== undefined && r.error !== null) {
-    writePluginTestFailureLog(plugin + '-build', r)
     console.error('  ' + plugin + '：build-failed（' + String(r.error.code ?? r.error.message) + '）')
     return 'build-failed'
   }
   if (r.status !== 0) {
-    writePluginTestFailureLog(plugin + '-build', r)
     console.error('  ' + plugin + '：build-failed（exit ' + String(r.status) + (tail ? '：' + tail : '') + '）')
     return 'build-failed'
   }
@@ -421,16 +401,6 @@ if (process.argv.includes('--self-test') || process.argv.includes('--self-test-n
     writeFileSync(join(testDir, 'b.test.ts'), '')
     writeFileSync(join(testDir, 'nested', 'c.test.mjs'), '')
     symlinkSync(actual, link, process.platform === 'win32' ? 'junction' : 'dir')
-    verify('失败日志保留完整双流输出且名称无法越出日志目录', () => {
-      const stdout = 'first failure\n' + 'diagnostic\n'.repeat(100) + 'last stdout\n'
-      const stderr = 'first stderr\n' + '\u001b[31merror\u001b[0m\n'.repeat(100)
-      const path = writePluginTestFailureLog('../../scoped/plugin\\test', { stdout, stderr }, fixture)
-      assert.equal(dirname(path), join(fixture, '.deploy-tmp', 'plugin-test-logs'))
-      assert.equal(readFileSync(path, 'utf8'), stdout + stderr)
-      const second = writePluginTestFailureLog('..\\scoped/plugin/test', { stdout: 'other' }, fixture)
-      assert.notEqual(path, second)
-      assert.equal(readFileSync(second, 'utf8'), 'other')
-    })
     verify('真实联接路径解析（含空格）', () => {
       assert.equal(realpathSync(link), realpathSync(actual))
       if (process.platform === 'win32') {
@@ -710,13 +680,11 @@ for (const plugin of plugins.sort()) {
   const failN2 = Number(/^ℹ fail (\d+)/m.exec(plain2)?.[1] ?? /^\s*(\d+) failed/m.exec(plain2)?.[1] ?? '0')
   if (r2.status !== 0 || failN2 !== 0) {
     failed += 1
-    writePluginTestFailureLog(plugin, r2)
     const timedOut2 = r2.error?.code === 'ETIMEDOUT' || (process.platform === 'linux' && r2.status === 124)
     console.error('FAIL  ' + plugin + ' 的单测未通过（runner=' + (usesNodeTest ? 'node:test' : 'vitest') + (timedOut2 ? ', timeout=' + TEST_TIMEOUT_MS + 'ms' : '') + '）')
     console.error(out2.split('\n').slice(-25).join('\n'))
   } else if (passN2 <= 0) {
     failed += 1
-    writePluginTestFailureLog(plugin, r2)
     console.error('FAIL  ' + plugin + ' 的单测未产生有效通过数（全 skip = 假绿）')
   } else {
     console.log('PASS  ' + plugin + '（' + files.length + ' 个文件 / ' + passN2 + ' 项通过，' + (usesNodeTest ? 'node:test' : 'vitest') + '）')
@@ -751,7 +719,6 @@ for (const rel of SYNTAX_CHECKED) {
   const out4 = (r4.stdout ?? '') + (r4.stderr ?? '')
   if (r4.status !== 0) {
     failed += 1
-    writePluginTestFailureLog(rel + '-syntax', r4)
     console.error('FAIL  ' + rel + ' 语法不合法（页面注入会整块失效、引擎可能起不来）')
     console.error(out4.split('\n').slice(0, 12).join('\n'))
   } else {
@@ -806,7 +773,6 @@ for (const repo of SUBREPO_TESTS) {
     : runCommand(process.execPath, nodeTestArgs(bare), { cwd: realpathSync(dir), encoding: 'utf8' })
   if (r3.error !== undefined && r3.error !== null) {
     failed += 1
-    writePluginTestFailureLog(repo, r3)
     console.error('FAIL  ' + repo + ' 的子仓测试无法启动：' + String(r3.error.message) + (r3.error.code === 'ETIMEDOUT' ? '（timeout=' + TEST_TIMEOUT_MS + 'ms）' : ''))
     continue
   }
@@ -819,13 +785,11 @@ for (const repo of SUBREPO_TESTS) {
   const how = useWslNpm ? 'WSL npm test' : useNpm ? 'npm test' : 'node --test（无依赖路径）'
   if (r3.status !== 0 || failN3 !== 0) {
     failed += 1
-    writePluginTestFailureLog(repo, r3)
     const timedOut3 = r3.error?.code === 'ETIMEDOUT' || (process.platform === 'linux' && r3.status === 124)
     console.error('FAIL  ' + repo + ' 的子仓测试未通过（' + how + (timedOut3 ? ', timeout=' + TEST_TIMEOUT_MS + 'ms' : '') + '）')
     console.error(out3.split('\n').slice(-25).join('\n'))
   } else if (passN3 <= 0) {
     failed += 1
-    writePluginTestFailureLog(repo, r3)
     console.error('FAIL  ' + repo + ' 的子仓测试未产生有效通过数（全 skip = 假绿）')
   } else if (repo === 'dsh-client-ui-responsive') {
     // issue #1466：UI 子仓必须有**点名的判据**真的跑过。只认 'Tests N passed' 时，删掉某条判据仍然绿——
@@ -834,7 +798,6 @@ for (const repo of SUBREPO_TESTS) {
     const missing = REQUIRED_UI_SPECS.filter((frag) => !names.some((n) => n.includes(frag)))
     if (missing.length > 0) {
       failed += 1
-      writePluginTestFailureLog(repo, r3)
       console.error('FAIL  ' + repo + ' 缺少必需的判据用例（点名缺失即判红）：' + missing.join(', '))
       console.error('  已点名 ' + names.length + ' 项；请确认 reporter 是 verbose（否则嵌套用例名不会打印）')
     } else {
