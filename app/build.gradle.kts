@@ -481,9 +481,13 @@ tasks.matching { it.name == "mergeReleaseAssets" || it.name == "mergeDebugAssets
     val identity = listOf("node", runtimeChecksDir.resolve("shell-identity.mjs").absolutePath,
       "--suffix=$shellSuffix", "--code=" + android.defaultConfig.versionCode)
     for (args in listOf(identity, command)) {
-      check(ProcessBuilder(args).directory(rootProject.projectDir).inheritIO().start().waitFor() == 0) {
-        "APK input verification failed: " + args[1]
+      val verifier = ProcessBuilder(args).directory(rootProject.projectDir).redirectErrorStream(true).start()
+      val output = verifier.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }.trimEnd()
+      val exitCode = verifier.waitFor()
+      check(exitCode == 0) {
+        "APK input verification failed (exit $exitCode): ${args[1]}\n$output"
       }
+      if (output.isNotEmpty()) logger.lifecycle(output)
     }
   }
 }

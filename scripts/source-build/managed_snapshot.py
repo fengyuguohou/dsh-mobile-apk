@@ -28,8 +28,8 @@ PEERS = {PROFILES + "node_modules/@deepseek-ai/dsh-" + p: ENGINE + "node_modules
 # not just the occurrence of the marker or names of the hooks.
 COMPILED = {
     ENTRY: "f618380270af99b54aec3c058abcf4ea281a0f2b879ed20293513f75f6272eab",
-    "lib/android-cua.mjs": "5897098dead0303782691c980b35aec1dd101943417b43c645fa8901cb5bfea5",
-    "lib/virtual.mjs": "47e1139dff78fe3c667411781cbb5a9642a16679df290fa6baaf1fe9d8f601c6",
+    "lib/android-cua.mjs": "808acdc61c6317dddd66d4662c354bcadd7fd5f8e426d7fd8d4e8b8bb365b6fe",
+    "lib/virtual.mjs": "dd11e1b9308d83fe6c594f4b0007c0a3f010de1a9eb6d4692793b9312617b018",
     "lib/native-bridge.js": "81317c92a3f258da72bccbabf0b21d391151188e2504260adec6704fbb7163c0",
     "lib/native-client.js": "82b35adb72669d051466c3349176bf109099b1ee62a8fd8c878a476f9df11c4f",
 }
