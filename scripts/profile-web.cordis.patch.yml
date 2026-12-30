@@ -13,17 +13,17 @@
         # the Termux App's bash belongs to u0_a423 with 700 perms, so the engine (u0_a461) cross-uid
         # accessSync(X_OK) check always fails (measured "is not executable"). The in-shell
         # usr/bin ships bash/curl/node; wget is now distributed with the snapshot too.
-        bashPath: /data/data/com.dsharnessmobile.shell/files/usr/bin/bash
-        prefix: /data/data/com.dsharnessmobile.shell/files/usr
-        home: /data/data/com.dsharnessmobile.shell/files/home
-        cwd: /data/data/com.dsharnessmobile.shell/files/home
+        bashPath: /data/data/com.harness.shell/files/usr/bin/bash
+        prefix: /data/data/com.harness.shell/files/usr
+        home: /data/data/com.harness.shell/files/home
+        cwd: /data/data/com.harness.shell/files/home
         timeoutMs: 120000
         maxTimeoutMs: 600000
         # 写面栅栏（0.13.0 D21）：workspace-write 只约束 fs 工具（workspaceRoot 内 containment），
         # bash 不受约束——命令在应用域执行，真实边界是 SELinux + 审批，壳侧固定上报 enforcement: partial
         # （见 dsh-shell-termux/src/index.ts:211-213）。danger-full-access 开放共享存储全域，仍限应用域沙盒。
         writeMode: workspace-write
-        workspaceRoot: /data/data/com.dsharnessmobile.shell/files/home/.dsh/workspaces
+        workspaceRoot: /data/data/com.harness.shell/files/home/.dsh/workspaces
         sharedDirs: []
     - id: host-web-compat
       name: '@dsh-android/dsh-host-web-compat'
@@ -213,7 +213,7 @@
     # heapFlag 仍排在 argv[1]（index.ts 的 ...packaged ? [] : [heapFlag]），故 wrapper 与 ptc-argv-L1 都保留。
     launch:
       kind: node-script
-      executable: /data/data/com.dsharnessmobile.shell/files/usr/libexec/dsh-node
+      executable: /data/data/com.harness.shell/files/usr/libexec/dsh-node
 
 # Office 转换由 office-kit 按需加载，Android 不安装桌面转换引擎。
 #
