@@ -15,6 +15,11 @@ const releaseStage = Symbol('authorized release stage')
 export function stageRelease(root, env = process.env) {
   const lock = checkReleaseCua(root, env)
   assert(lock.version === version && lock.commit === commit, 'release CUA source pin drift')
+  // Only the preparation step requires a pristine checkout. The snapshot step
+  // checks the same release identity after staging and LFS change tracked files.
+  const tracked = execFileSync('git', ['--no-optional-locks', 'status', '--porcelain=v1', '--untracked-files=no'],
+    { cwd: root, encoding: 'utf8' }).trim()
+  assert.equal(tracked, '', 'release CUA requires a clean tracked checkout')
   return stage(root, 'virtual-1', false, true, releaseStage)
 }
 

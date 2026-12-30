@@ -21,7 +21,6 @@ export function checkReleaseCua(root, env = process.env) {
   const git = (...args) => execFileSync('git', ['--no-optional-locks', ...args], { cwd: root, encoding: 'utf8' }).trim()
   assert.equal(git('rev-parse', 'HEAD'), sha, 'wrong managed release checkout')
   assert.equal(git('rev-parse', 'refs/remotes/origin/main^{commit}'), sha, 'wrong managed release branch')
-  assert.equal(git('status', '--porcelain=v1', '--untracked-files=no'), '', 'release CUA requires a clean tracked checkout')
   const gradle = readFileSync(resolve(root, 'app/build.gradle.kts'), 'utf8')
   assert.match(gradle, /^\s*applicationId = "com\.dsharnessmobile\.shell"\s*$/m)
   assert.deepEqual(shellIdentity('', '', gradle), { versionName: '0.15.1', versionCode: 96 })
