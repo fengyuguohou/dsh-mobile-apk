@@ -139,7 +139,7 @@ Do not copy raw preference files into ordinary diagnostics or exports: several c
 
 外部来件用 `workspaceRegistry.findByMainDirectory` 查找默认环境的主目录。插件装配时重新查询，有同名临时工作区时优先复用。没有匹配项时由注册表按规范路径创建。次要资源目录、失效的旧 path 字段和同名工作区都不会触发 V3 记录删除。
 
-永久删除使用 `workspaceRegistry.deleteSession`。必须先确认包含分支对话和子代理的范围，旧待办不能扩展授权。目标会话仍在内存中（打开但空闲）时，插件先卸载它释放 jsonl 写句柄，否则引擎在 reserveDeletion 拿写锁会抛占用冲突、被误报成删除失败。引擎负责存储锁、停止任务、工作区、归档与置顶索引。插件按返回的删除集合清理投影缓存，并保留对所选会话既有隔离件和中断删除的收尾能力。引擎拒绝或报部分失败时，不得改走直接删除目录。隔离仍是独立、可恢复的操作。
+永久删除使用 `workspaceRegistry.deleteSession`。必须先确认包含分支对话和子代理的范围，旧待办不能扩展授权。树删除完整委托 registry 原有事务，由引擎负责准入、live 会话释放、存储锁、停止任务、工作区、归档与置顶索引。插件调用前保持 live 会话完整，registry 拒绝时保留原有 live 视图与磁盘内容。`session/disposed` 触发的 jsonl writer 关闭未被插件等待，手动 detach 无法证明写锁已经释放。插件按返回的删除集合清理投影缓存，并保留对所选会话既有隔离件和中断删除的收尾能力。引擎拒绝或报部分失败时，不得改走直接删除目录。registry 抛错时，宿主日志记录受限的原始 `name`、`code` 和最多三层 cause 标识摘要，便于区分 unsupported、origin、锁占用和释放超时。摘要只接受至多 96 字符的标识符，不记录原始 message、stack 或路径；前端继续接收稳定错误码与通用文案。已有短时折叠日志不足以确定某一种冲突根因。旧主机 compatibility 删除与隔离保留各自既有事务。
 
 ## 原生插件管理的待重启状态
 

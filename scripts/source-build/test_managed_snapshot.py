@@ -1,4 +1,4 @@
-"""Tiny in-memory Code 95 inventories; no SDK, plugin installation or staging."""
+"""Tiny in-memory managed CUA inventories; no SDK or plugin installation."""
 from hashlib import sha256
 import io
 import json
@@ -122,14 +122,14 @@ class ManagedSnapshotTest(unittest.TestCase):
         hard = dict(schema=2, complete=True, fingerprint=digest(data),
                     harness={k: pin[k] for k in ("version", "commit", "lockSha256", "packagesSha256")})
 
-        def check(xml, *, name="0.15.0-preview-3", include=True, fingerprint=hard["fingerprint"]):
+        def check(xml, *, name="0.16.0", code=96, include=True, fingerprint=hard["fingerprint"]):
             stream = io.BytesIO()
             with zipfile.ZipFile(stream, "w") as apk:
                 apk.writestr(gate["SNAPSHOT"], data)
                 apk.writestr(gate["HARD_MANIFEST"], json.dumps(hard | {"fingerprint": fingerprint}))
                 if include:
                     apk.writestr("AndroidManifest.xml", b"binary manifest fixture")
-            badging = (f"package: name='com.dsharnessmobile.shell' versionCode='95' versionName='{name}'\n"
+            badging = (f"package: name='com.harness.shell' versionCode='{code}' versionName='{name}'\n"
                        "minSdkVersion:'28'\n")
             opened = []
             original = zipfile.ZipFile.open
@@ -140,7 +140,7 @@ class ManagedSnapshotTest(unittest.TestCase):
 
             def dump(command, **kwargs):
                 if command[0] == "node":
-                    return json.dumps(dict(versionCode=95, versionName="0.15.0-preview-3"))
+                    return json.dumps(dict(versionCode=96, versionName="0.16.0"))
                 self.assertIs(command[-1], stream)
                 if command[2] == "badging":
                     return badging
@@ -154,8 +154,11 @@ class ManagedSnapshotTest(unittest.TestCase):
                 self.assertEqual(gate["check_apk"](stream, "arm64", CURRENT_VERSION, True), 4)
             self.assertEqual(opened.count(gate["SNAPSHOT"]), 1)
 
-        for name in ("0.15.0-preview-3", "0.15.0-preview-cua-local95"):
-            check(MANAGED_XML, name=name)
+        check(MANAGED_XML)
+        check(MANAGED_XML, name="0.15.0-preview-cua-local95", code=95)
+        for name, code in (("0.16.0", 95), ("0.15.0-preview-cua-local95", 96), ("0.15.0-preview-3", 95)):
+            with self.subTest(name=name, code=code), self.assertRaisesRegex(ValueError, "APK identity"):
+                check(MANAGED_XML, name=name, code=code)
         for bad in ("", MANAGED_XML * 2, MANAGED_XML.replace("=true", "=false"),
                     MANAGED_XML.replace("=true", '="true"'), MANAGED_XML.replace("E: application", "E: activity")):
             with self.subTest(xml=len(bad)), self.assertRaises(ValueError):

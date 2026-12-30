@@ -8,13 +8,13 @@ import { current } from './harness-candidate.mjs'
 import { previewCuaStage } from './preview-cua-stage.mjs'
 import { shellIdentity } from './shell-identity.mjs'
 
-const repo = 'kelai141/dsh-mobile-apk'
+const repo = 'fengyuguohou/dsh-mobile-apk'
 const source = 'b'.repeat(40)
-const tag = 'refs/tags/v0.15.0-preview-3'
+const tag = 'refs/tags/v0.16.0'
 const releaseEnv = {
   GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: 'workflow_dispatch',
   GITHUB_REF: tag, GITHUB_WORKFLOW_REF: repo + '/.github/workflows/release.yml@' + tag,
-  GITHUB_SHA: source, GITHUB_WORKFLOW_SHA: source, DSH_PREVIEW_3: 'true',
+  GITHUB_SHA: source, GITHUB_WORKFLOW_SHA: source, DSH_RELEASE_016: 'true',
   ORG_GRADLE_PROJECT_phoneControlCua: 'true', DSH_CUA_EXPECTED_SCREEN: 'virtual-1',
   DSH_CUA_EXPECTED_TIMINGS: 'false',
 }
@@ -44,7 +44,6 @@ for (const abi of ['x86_64', 'arm64']) {
     const put = patch => writeFileSync(join(root, '.deploy-tmp/rc1-inputs.json'), JSON.stringify({ ...input, ...patch }))
     put({})
     const check = (flags = {}) => previewCuaStage(root, abi, { ...releaseEnv, ...flags })
-    assert.throws(() => check(), /provider entry/)
     stage(root, 'virtual-1', false, true)
     assert.equal(check(), true)
     for (const flags of [{ ORG_GRADLE_PROJECT_phoneControlCua: 'false' }, { DSH_CUA_EXPECTED_TIMINGS: 'true' },

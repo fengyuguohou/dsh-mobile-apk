@@ -21,7 +21,7 @@ function inOrder(text, clauses) {
 }
 
 test('only the tagged release caller can request the public dual-ABI profile', () => {
-  assert.deepEqual(shellIdentity(), { versionName: '0.15.0-preview-3', versionCode: 95 })
+  assert.deepEqual(shellIdentity(), { versionName: '0.16.0', versionCode: 96 })
   assert.match(preview, /needs: \[identity\]\s+if: inputs.version == '0\.15\.0-preview-3'\s+uses: \.\/\.github\/workflows\/build-apk.yml\s+with:\s+abi: both\s+preview_3: true\s+suffix: ''\s+version_code: ''\s+harness_040rc1: true\s+preview-assemble:/)
   assert.doesNotMatch(preview, /-cua-local95|DSH_RC2_|continue-on-error/)
   assert.doesNotMatch(build.split('  workflow_dispatch:')[1].split('\nconcurrency:')[0], /preview_3/)

@@ -48,15 +48,19 @@ internal object SnapshotPrefixRewrite {
   private const val BACKSLASH = '\\'
 
   /** 判定「这是构建期烧死的本包 usr 前缀」——任意用户号都算（构建机烧的是 user 0）。 */
-  private fun bakedPrefixRegex(pkg: String): Regex =
-    Regex("/data/(?:user/[0-9]+|data)/" + Regex.escape(pkg) + "/files/usr")
+  private fun bakedPrefixRegex(pkg: String): Regex {
+    val packages = (listOf(pkg, LEGACY_PACKAGE_NAME).distinct().joinToString("|") { Regex.escape(it) })
+    return Regex("/data/(?:user/[0-9]+|data)/(?:$packages)/files/usr")
+  }
 
   /**
    * 判定「这是构建期烧死的本包 files 前缀」（issue #1895：`cordis.patch.yml` 里同时出现
    * `/files/usr/...` 与 `/files/home/...`）。尾部零宽边界防止误匹配 `/files_backup` 之类同前缀兄弟目录。
    */
-  private fun bakedFilesRegex(pkg: String): Regex =
-    Regex("/data/(?:user/[0-9]+|data)/" + Regex.escape(pkg) + "/files(?=/|[\\s\"']|$)")
+  private fun bakedFilesRegex(pkg: String): Regex {
+    val packages = (listOf(pkg, LEGACY_PACKAGE_NAME).distinct().joinToString("|") { Regex.escape(it) })
+    return Regex("/data/(?:user/[0-9]+|data)/(?:$packages)/files(?=/|[\\s\"']|$)")
+  }
 
   /** profile 装配清单扫描上限（正常只有 web 1 个，留足余量并满足有界 I/O 门禁）。 */
   internal const val MAX_PROFILE_PATCHES = 64
@@ -66,7 +70,8 @@ internal object SnapshotPrefixRewrite {
    *
    * 用途只有一个：判断「本机的 usr 是不是就是这个前缀」——是的话整步无事可做。
    */
-  internal const val BAKED_PREFIX = "/data/user/0/com.dsharnessmobile.shell/files/usr"
+  internal const val BAKED_PREFIX = "/data/user/0/com.harness.shell/files/usr"
+  private const val LEGACY_PACKAGE_NAME = "com.dsharnessmobile.shell"
 
   /**
    * 本机 usr 是否**正好**是构建期烧的那个前缀。

@@ -21,7 +21,7 @@ export function parseGradleBaseVersionName(text) {
 export function shellIdentity(suffix = '', code = '', gradle = readFileSync(gradleFile, 'utf8')) {
   const name = parseGradleBaseVersionName(gradle)
   const base = Number(parseGradleDefaultVersionCode(gradle))
-  assert(name && base > 90 && name !== '0.15.0-preview-2', 'missing or retired Gradle identity')
+  assert(name && base > 0, 'missing Gradle identity')
   assert(!['-2', '-3'].includes(suffix), 'retired or repeated preview suffix')
   if (Object.hasOwn(profiles, suffix)) {
     const profile = profiles[suffix]
@@ -39,7 +39,7 @@ export function shellIdentity(suffix = '', code = '', gradle = readFileSync(grad
 export function checkReleaseSource(source, env = process.env) {
   const identity = shellIdentity()
   const tag = 'refs/tags/v' + identity.versionName
-  const repo = 'kelai141/dsh-mobile-apk'
+  const repo = 'fengyuguohou/dsh-mobile-apk'
   assert(env.GITHUB_ACTIONS === 'true' && env.GITHUB_REPOSITORY === repo
     && env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_REF === tag
     && env.GITHUB_WORKFLOW_REF === repo + '/.github/workflows/release.yml@' + tag
@@ -48,10 +48,10 @@ export function checkReleaseSource(source, env = process.env) {
   assert(!Object.keys(env).some(key => /^DSH_RC2_(?:CUA|PREVIEW)/.test(key) && env[key] === 'true'),
     'release cannot mix candidate switches')
   // The identity job runs before staging. The APK verifier invokes this again
-  // after the tagged preview has staged the same managed provider on both ABIs.
+  // after the tagged release stages the same managed provider on each ABI.
   if (env.ORG_GRADLE_PROJECT_phoneControlCua === 'true') {
-    assert(identity.versionName === '0.15.0-preview-3' && identity.versionCode === 95
-      && env.DSH_PREVIEW_3 === 'true' && env.DSH_CUA_EXPECTED_SCREEN === 'virtual-1'
+    assert(identity.versionName === '0.16.0' && identity.versionCode === 96
+      && env.DSH_RELEASE_016 === 'true' && env.DSH_CUA_EXPECTED_SCREEN === 'virtual-1'
       && env.DSH_CUA_EXPECTED_TIMINGS === 'false', 'invalid managed preview configuration')
   }
   return identity

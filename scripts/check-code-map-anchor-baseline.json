@@ -131,7 +131,7 @@
     "app/src/test/java/com/dsharnessmobile/shell/UpdateCheckerSuffixTest.kt:18": 1,
     "app/src/test/java/com/dsharnessmobile/shell/UpdateCheckerSuffixTest.kt:54": 1,
     "app/src/test/java/com/dsharnessmobile/shell/UpdateCheckerTest.kt:15": 1,
-    "app/src/test/java/com/dsharnessmobile/shell/UpdateCheckerTest.kt:60": 1,
+    "app/src/test/java/com/dsharnessmobile/shell/UpdateCheckerTest.kt:66": 1,
     "app/src/test/java/com/dsharnessmobile/shell/VdisplayArbitrationTest.kt:14": 1,
     "app/src/test/java/com/dsharnessmobile/shell/VdisplayArbitrationTest.kt:30": 1,
     "app/src/test/java/com/dsharnessmobile/shell/W3ShellContractTest.kt:52": 1,
@@ -198,10 +198,10 @@
     "ShizukuProbe.kt:77": 2,
     "docs/AGENTS/emulator-test-protocol.md:57": 2,
     "app/src/main/java/com/dsharnessmobile/shell/ApkUpdateAction.kt:228": 1,
-    "UpdateCheckerTest.kt:393": 1,
+    "UpdateCheckerTest.kt:399": 1,
     "ApkUpdateAction.kt:261": 1,
-    "UpdateCheckerTest.kt:364": 1,
-    "UpdateCheckerTest.kt:426": 1,
+    "UpdateCheckerTest.kt:370": 1,
+    "UpdateCheckerTest.kt:432": 1,
     "OverlayPanel.kt:307": 1,
     "OverlayPanel.kt:85": 1,
     "OverlayPanel.kt:421": 1,
@@ -617,13 +617,13 @@
     "SnapshotFs.kt:83": [
       "fun deletePathStrict("
     ],
-    "UpdateCheckerTest.kt:364": [
+    "UpdateCheckerTest.kt:370": [
       "assertTrue(newer is UpdateChecker.CheckResult.Available)"
     ],
-    "UpdateCheckerTest.kt:393": [
+    "UpdateCheckerTest.kt:399": [
       "fun realManifestYieldsTagSizesAndDigests() {"
     ],
-    "UpdateCheckerTest.kt:426": [
+    "UpdateCheckerTest.kt:432": [
       "// tag 契约：Available.tag **一律带 v**（与 GitHub tag_name、站点 JSON、既有状态机用例一致）。"
     ],
     "UpdateManagerPolicyTest.kt:58": [
@@ -944,7 +944,7 @@
     "app/src/test/java/com/dsharnessmobile/shell/UpdateCheckerTest.kt:15": [
       "* ③ 失败原因分类（真实缺失兼容包 / 网络 / 限流 / 发布数据异常 / 解析 / ABI 识别）。"
     ],
-    "app/src/test/java/com/dsharnessmobile/shell/UpdateCheckerTest.kt:60": [
+    "app/src/test/java/com/dsharnessmobile/shell/UpdateCheckerTest.kt:66": [
       "fun fxRevisionNumberIsCompared() {"
     ],
     "app/src/test/java/com/dsharnessmobile/shell/VdisplayArbitrationTest.kt:14": [

@@ -24,7 +24,7 @@ class IndependentUpdateCheckerTest {
 
   private val ARM64_DEVICE = listOf("arm64-v8a", "armeabi-v7a", "armeabi")
   private val X86_DEVICE = listOf("x86_64", "arm64-v8a", "x86")
-  private val DL = "https://github.com/kelai141/dsh-mobile-apk/releases/download/t/"
+  private val DL = "https://github.com/fengyuguohou/dsh-mobile-apk/releases/download/t/"
 
   /** 用真实 GitHub 响应形态造 body（字段名与 api.github.com 一致；tag 为 null 时不写该字段）。 */
   private fun body(tag: String?, assetNames: List<String>): String {

@@ -371,7 +371,7 @@ object RootAccess {
     val apk = app.applicationInfo.sourceDir
     if (apk.isNullOrBlank() || !File(apk).isFile) return fail("installed-apk-unavailable", "无法读取已安装的应用代码。")
     val command = "CLASSPATH=" + shq(apk) + " /system/bin/app_process /system/bin " +
-      "com.dsharnessmobile.shell.RootRepairMain " + args.joinToString(" ") { shq(it) }
+      RootRepairMain::class.java.name + " " + args.joinToString(" ") { shq(it) }
     val lease = RootMaintenanceLease.beginOperation(app, "su-ownership")
     lease.second?.let { return it }
     val operationId = lease.first

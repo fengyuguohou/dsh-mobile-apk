@@ -457,11 +457,13 @@ const IMPLS = {
   // ── marketplace B：安装 runner execPath 安全化（apk#83/#89 bad ELF magic）──
   'market-B': {
     file: 'dshmarketplace-plugin/lib/index.js',
-    check: (s) => s.includes('execPath:(process.env.TERMUX__PREFIX||"/data/data/com.dsharnessmobile.shell/files/usr")+"/bin/node"'),
+    check: (s) => s.includes('execPath:(process.env.TERMUX__PREFIX||"/data/user/0/com.harness.shell/files/usr")+"/bin/node"'),
     apply: (s) => {
       const OLD = 'execPath:process.execPath,cliPath:process.argv[1]'
-      const NEW = 'execPath:(process.env.TERMUX__PREFIX||"/data/data/com.dsharnessmobile.shell/files/usr")+"/bin/node",cliPath:process.argv[1]'
+      const OLD_ANDROID_FALLBACK = 'execPath:(process.env.TERMUX__PREFIX||"/data/data/com.dsharnessmobile.shell/files/usr")+"/bin/node",cliPath:process.argv[1]'
+      const NEW = 'execPath:(process.env.TERMUX__PREFIX||"/data/user/0/com.harness.shell/files/usr")+"/bin/node",cliPath:process.argv[1]'
       if (s.includes(OLD)) return replaceOnce(s, OLD, NEW)
+      if (s.includes(OLD_ANDROID_FALLBACK)) return replaceOnce(s, OLD_ANDROID_FALLBACK, NEW)
       if (s.includes(NEW)) return s
       throw new Error('execPath 锚点未命中且安全化形态不在场——T() 实现可能已变，请人工核对')
     },
@@ -1213,7 +1215,10 @@ const IMPLS = {
   // 栅栏，并允许壳侧共享 controlToken 供本机投递；未认证读写均在读取 body/快照之前失败关闭。
   'undo-api-auth-U1': {
     file: 'dsh-undo-savepoint/lib/index.js',
-    check: (s) => s.includes('dsh-mobile undo route auth (U1)') && s.includes('dsh-mobile undo no-store (U1)') && s.includes('dshMobileUndoAuthorize(req, peer)'),
+    check: (s) => s.includes('dsh-mobile undo route auth (U1)') && s.includes('dsh-mobile undo no-store (U1)')
+      && s.includes('dshMobileUndoAuthorize(req, peer)')
+      && !s.includes("'/data/user/0/com.dsharnessmobile.shell/shared_prefs/dsh-adb.xml'")
+      && s.includes("(process.env.TERMUX_APP__DATA_DIR || '/data/user/0/com.harness.shell') + '/shared_prefs/dsh-adb.xml'"),
     apply: (s) => {
       const SEND_OLD = "      res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });"
       const SEND_NEW = "      res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); // dsh-mobile undo no-store (U1)"
@@ -1222,6 +1227,9 @@ const IMPLS = {
         s = replaceOnce(s, SEND_OLD, SEND_NEW)
       }
       const withPeer = (source) => {
+        const oldPrefsPath = "'/data/user/0/com.dsharnessmobile.shell/shared_prefs/dsh-adb.xml'"
+        const newPrefsPath = "(process.env.TERMUX_APP__DATA_DIR || '/data/user/0/com.harness.shell') + '/shared_prefs/dsh-adb.xml'"
+        if (source.includes(oldPrefsPath)) source = replaceOnce(source, oldPrefsPath, newPrefsPath)
         if (source.includes('dshMobileUndoAuthorize(req, peer)')) return source
         const legacy = '      handler: async (req, res) => {\n        const rejection = dshMobileUndoAuthorize(req);'
         const modern = '      handler: async (req, res, peer) => {\n        const rejection = dshMobileUndoAuthorize(req, peer);'
@@ -1246,7 +1254,7 @@ const IMPLS = {
         '    const dshMobileUndoControlToken = () => {',
         "      const valid = (value) => typeof value === 'string' && value.length >= 8 ? value : undefined;",
         '      const prefsPath = process.env.DSH_ADB_PREFS_PATH',
-        "        ?? ((process.env.TERMUX__PREFIX && process.env.DSH_HOME) ? '/data/user/0/com.dsharnessmobile.shell/shared_prefs/dsh-adb.xml' : undefined);",
+        "        ?? ((process.env.TERMUX__PREFIX && process.env.DSH_HOME) ? (process.env.TERMUX_APP__DATA_DIR || '/data/user/0/com.harness.shell') + '/shared_prefs/dsh-adb.xml' : undefined);",
         '      let fromPrefs;',
         '      if (prefsPath) {',
         "        try { fromPrefs = valid(/<string\\s+name=\"controlToken\">([^<]*)<\\/string>/.exec(readFileSync(prefsPath, 'utf8'))?.[1]); }",

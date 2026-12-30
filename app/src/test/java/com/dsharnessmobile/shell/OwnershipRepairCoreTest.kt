@@ -446,7 +446,7 @@ class OwnershipRepairCoreTest {
     assertTrue(RootRepairMain.parse(good.copyOf().also { it[2] = "" }) != null)
     assertTrue(RootRepairMain.parse(good.copyOf().also { it[2] = "/outside" }) == null)
     assertTrue(RootRepairMain.parse(good.copyOf().also { it[2] = "files/../outside" }) == null)
-    assertTrue(RootRepairMain.parse(good.copyOf().also { it[1] = "/data/user/0/com.dsharnessmobile.shell" }) == null)
+    assertTrue(RootRepairMain.parse(good.copyOf().also { it[1] = "/data/user/0/com.harness.shell" }) == null)
     assertTrue(RootRepairMain.parse(good.copyOf().also { it[1] = "/data/user/1/other.package" }) == null)
     assertTrue(RootRepairMain.parse(good.copyOf().also { it[0] = "010123" }) == null)
     assertTrue(RootRepairMain.parse(good.copyOf().also { it[3] = "200001" }) == null)

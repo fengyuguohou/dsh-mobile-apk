@@ -26,15 +26,14 @@ import java.nio.file.Paths
  */
 object OwnershipRepair {
   const val DEFAULT_TIMEOUT_MS = 20_000L
-  private const val PACKAGE_NAME = "com.dsharnessmobile.shell"
-
   /** Full Android UID, including user/profile ID; never reduce it to the appId for fchown. */
   fun isTrustedAppDataAnchor(dataDir: String, uid: Int): Boolean {
     if (!OwnershipRepairCore.isAppUid(uid)) return false
     val user = uid / 100_000
-    return dataDir == "/data/user/" + user + "/" + PACKAGE_NAME ||
-      dataDir == "/data/user_de/" + user + "/" + PACKAGE_NAME ||
-      (user == 0 && dataDir == "/data/data/" + PACKAGE_NAME)
+    val packageName = BuildConfig.APPLICATION_ID
+    return dataDir == "/data/user/" + user + "/" + packageName ||
+      dataDir == "/data/user_de/" + user + "/" + packageName ||
+      (user == 0 && dataDir == "/data/data/" + packageName)
   }
 
   /**

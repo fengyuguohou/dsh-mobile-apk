@@ -12,7 +12,8 @@ export const DEFAULT_FLOW_TIMEOUT_MS = 180_000;
 const SUCCESS_PAGE = '<!doctype html><html><head><meta charset="utf-8"><title>Login successful</title></head>'
     + '<body style="font-family:sans-serif"><h1>Login successful</h1>'
     + '<p>You can close this tab and return to DeepSeek Harness.</p></body></html>';
-const MOBILE_RETURN = 'intent://oauth-return#Intent;scheme=com.dsharnessmobile.shell;package=com.dsharnessmobile.shell;end';
+const MOBILE_RETURN = 'intent://oauth-return#Intent;scheme=' + (process.env.DSH_APP_ID || 'com.harness.shell')
+    + ';package=' + (process.env.DSH_APP_ID || 'com.harness.shell') + ';end';
 /**
  * 直连 scheme 的回跳链接（与壳侧 manifest 的 intent-filter 逐字一致）。
  *
@@ -22,7 +23,7 @@ const MOBILE_RETURN = 'intent://oauth-return#Intent;scheme=com.dsharnessmobile.s
  * 因此自动跳转改走这条普通深链（系统能唯一定位到 MainActivity），
  * `intent://` 那一条仍留给按钮做兜底。
  */
-const MOBILE_RETURN_DIRECT = 'com.dsharnessmobile.shell://oauth-return';
+const MOBILE_RETURN_DIRECT = (process.env.DSH_APP_ID || 'com.harness.shell') + '://oauth-return';
 export function callbackReceivedPage(isMobile = Boolean(process.env.DSH_APP_VERSION)) {
     if (!isMobile) return SUCCESS_PAGE;
     // This page confirms receipt of the callback, not the subsequent token exchange.

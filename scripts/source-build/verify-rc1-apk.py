@@ -16,6 +16,8 @@ import zipfile
 from apk_native import check_native
 from harness_pin import CURRENT_VERSION, candidate_lock, framework_packages
 
+APPLICATION_ID = "com.harness.shell"
+
 
 def require(ok, message):
     if not ok:
@@ -109,7 +111,7 @@ def check_manifest(text, preview3=False, cua91=False, cua92=False, cua93=False, 
     code, name = identity["versionCode"], identity["versionName"]
     packages = [line.split() for line in text.splitlines() if line.startswith("package: ")]
     require(len(packages) == 1, "wrong APK identity: expected one package")
-    for field in ("name='com.dsharnessmobile.shell'", f"versionCode='{code}'", f"versionName='{name}'"):
+    for field in (f"name='{APPLICATION_ID}'", f"versionCode='{code}'", f"versionName='{name}'"):
         key = field.split("=", 1)[0] + "="
         require([item for item in packages[0] if item.startswith(key)] == [field], "wrong APK identity: " + field)
     require(re.search("^minSdkVersion:'28'$", text, re.M), "Koffi requires API 28 on this candidate")
@@ -123,7 +125,7 @@ def check_managed_manifest(xmltree):
     # element indentation, not adjacency; nested component metadata is not
     # application metadata.
     uri = r"http://schemas\.android\.com/apk/res/android:"
-    key = "com.dsharnessmobile.shell.PHONE_CONTROL_CUA"
+    key = APPLICATION_ID + ".PHONE_CONTROL_CUA"
     name = re.compile(r'A: ' + uri + r'name\(0x01010003\)="([^"]*)"(?: \(Raw: "[^"]*"\))?')
     value = re.compile(r"A: " + uri + r"value\(0x01010024\)=true")
     stack = []
@@ -325,7 +327,7 @@ def replay_assets(root, abi, lock, assets, managed):
         subprocess.run(["node", "scripts/check-browser-syntax-floor.mjs", "--degrade", "--stage", replay],
                        cwd=root, check=True)
         subprocess.run([sys.executable, "scripts/fix-shebang.py", replay / "usr",
-                        "/data/user/0/com.dsharnessmobile.shell/files/usr"], cwd=root, check=True)
+                        f"/data/user/0/{APPLICATION_ID}/files/usr"], cwd=root, check=True)
         return check_replay(engine, stage, sources, patched, paths), paths
 
 

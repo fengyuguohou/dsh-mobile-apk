@@ -33,7 +33,15 @@ const CONTROL_TOKEN_HEADER = 'x-dsh-control-token'
 const CONTROL_TOKEN_TEST_ENV = 'DSH_CONTROL_TOKEN_TEST'
 const CONTROL_TOKEN_ENV = 'DSH_CONTROL_TOKEN'
 const MIN_TOKEN_LENGTH = 8
-const SHELL_PREFS_DEFAULT = '/data/user/0/com.dsharnessmobile.shell/shared_prefs/dsh-adb.xml'
+const DEFAULT_SHELL_PACKAGE = 'com.harness.shell'
+
+function shellPackageFromEnv(env: NodeJS.ProcessEnv): string {
+  const explicit = env.DSH_SHELL_PACKAGE?.trim()
+  if (explicit && /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/.test(explicit)) return explicit
+  const filesDir = env.DSH_FILES_DIR ?? env.DSH_HOME
+  const match = filesDir?.match(/^\/data\/(?:user\/\d+|data)\/([^/]+)\/files(?:\/|$)/)
+  return match?.[1] ?? DEFAULT_SHELL_PACKAGE
+}
 
 /**
  * Resolve the engine port for one request.
@@ -97,7 +105,13 @@ export function tokenMatches(expected: string | undefined, provided: unknown): b
 function shellPrefsPath(env: NodeJS.ProcessEnv): string | null {
   const explicit = env.DSH_ADB_PREFS_PATH
   if (explicit) return explicit
-  if (env.TERMUX__PREFIX && env.DSH_HOME) return SHELL_PREFS_DEFAULT
+  if (env.TERMUX__PREFIX && env.DSH_HOME) {
+    const filesDir = env.DSH_FILES_DIR ?? env.DSH_HOME
+    const dataRoot = filesDir?.match(/^\/data\/(?:user\/\d+|data)\/[^/]+\/files(?:\/|$)/)
+      ? filesDir.replace(/\/files(?:\/.*)?$/, '')
+      : '/data/user/0/' + shellPackageFromEnv(env)
+    return dataRoot + '/shared_prefs/dsh-adb.xml'
+  }
   return null
 }
 

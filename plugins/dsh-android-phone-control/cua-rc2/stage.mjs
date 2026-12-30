@@ -1,24 +1,37 @@
 // Run only against the isolated output of prepare-harness-rc1.mjs, before tsc.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
+import { checkReleaseCua } from '../../../scripts/source-build/stage-release-cua.mjs'
 
 const read = file => readFileSync(file, 'utf8')
 const json = file => JSON.parse(read(file))
 export const version = json(join(import.meta.dirname, 'package.json')).peerDependencies['@deepseek-ai/dsh-cua']
-export const commit = 'a27af8b2726eccfcbdbffc1c79b5100248bb81bc'
+export const commit = '29eacede0b60be1d4943f53ab40854d55a207ffd'
+const releaseStage = Symbol('authorized release stage')
 
-export function stage(out, screenId, traceTimings = false, managed = false) {
+export function stageRelease(root, env = process.env) {
+  const lock = checkReleaseCua(root, env)
+  assert(lock.version === version && lock.commit === commit, 'release CUA source pin drift')
+  assert.equal(execFileSync('git', ['status', '--porcelain=v1', '--untracked-files=no'],
+    { cwd: root, encoding: 'utf8' }), '', 'release CUA requires an unmodified tracked checkout before staging')
+  return stage(root, 'virtual-1', false, true, releaseStage)
+}
+
+export function stage(out, screenId, traceTimings = false, managed = false, authorization) {
   assert(typeof traceTimings === 'boolean', 'Android CUA: invalid timing flag')
   const root = realpathSync(out)
   assert(/^virtual-[1-9]\d{0,19}$/.test(screenId) && BigInt(screenId.slice(8)) <= 0xffffffffffffffffn,
     'Android CUA: expected --screen virtual-N')
-  assert(root !== resolve(import.meta.dirname, '../../..'), 'Refusing to overwrite source checkout')
-  const input = json(join(root, '.deploy-tmp/rc1-inputs.json'))
-  const contract = json(join(root, 'scripts/contract.json'))
-  assert(input.stage === 'inputs-only' && input.version === version && input.commit === commit &&
-    contract.baseline === version && contract.upstream.commit === commit, 'Android CUA: wrong Harness stage')
+  if (authorization !== releaseStage) {
+    assert(root !== resolve(import.meta.dirname, '../../..'), 'Refusing to overwrite source checkout')
+    const input = json(join(root, '.deploy-tmp/rc1-inputs.json'))
+    const contract = json(join(root, 'scripts/contract.json'))
+    assert(input.stage === 'inputs-only' && input.version === version && input.commit === commit &&
+      contract.baseline === version && contract.upstream.commit === commit, 'Android CUA: wrong Harness stage')
+  }
   const plugin = join(root, 'plugins/dsh-android-phone-control')
   const profile = join(root, 'scripts/profile-web.cordis.patch.yml')
   const source = join(plugin, 'src/index.ts')
@@ -72,7 +85,7 @@ export function stage(out, screenId, traceTimings = false, managed = false) {
 export const managedCaptureAnchor = 'const toolStep = ToolStep.capture(this.loopCtx.tools, this);'
 export const managedCaptureRefresh = 'const androidCuaReady = await this.loopCtx.get("androidCuaBeforeToolCapture")?.refresh();'
 const managedCaptureFiltered = 'const toolStep = ToolStep.capture(androidCuaReady === false ? { getAll: agent => this.loopCtx.tools.getAll(agent).filter(tool => tool.name !== "cua") } : this.loopCtx.tools, this);'
-const managedCaptureMarker = '// dsh-mobile managed CUA before tool capture (0.4.0-rc.1)'
+const managedCaptureMarker = `// dsh-mobile managed CUA before tool capture (${version})`
 const managedCaptureBlock = [managedCaptureMarker, managedCaptureRefresh, 'signal.throwIfAborted();', managedCaptureFiltered].join('\n\t\t')
 
 export function patchManagedAgentLoopSource(code) {

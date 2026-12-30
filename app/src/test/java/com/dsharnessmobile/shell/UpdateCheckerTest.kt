@@ -38,6 +38,12 @@ import java.io.File
 class UpdateCheckerTest {
 
   @Test
+  fun updateSourcesPointAtTheForkReleaseRepository() {
+    assertEquals("fengyuguohou/dsh-mobile-apk", UpdateChecker.REPO)
+    assertTrue(UpdateChecker.SITE_URL.startsWith("https://github.com/fengyuguohou/dsh-mobile-apk/releases/"))
+  }
+
+  @Test
   fun newerTagsAreDetected() {
     assertTrue(UpdateChecker.isNewer("v0.13.8", "0.13.7fx-1"))
     assertTrue(UpdateChecker.isNewer("v0.14.0", "0.13.8"))
