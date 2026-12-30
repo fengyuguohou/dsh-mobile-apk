@@ -109,7 +109,8 @@ test('delivery artifact is SHA-bound and failed jobs retain logs and test eviden
   const verify = scriptUsing(publish, 'sha256sum --check')
   assert.ok(verify.includes('--strict SHA256SUMS'))
   assert.ok(verify.includes('.commit == $sha'))
-  assert.match(verify, /release-arm64\/notes\.md/)
+  const manifest = scriptUsing(build, 'sha256sum dsh-mobile-apk-v0.15.1-arm64.apk')
+  assert.match(manifest, /source\.json notes\.md > SHA256SUMS/)
 })
 
 test('publish checksum command rejects changed or missing APK bytes', t => {
