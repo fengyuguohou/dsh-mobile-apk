@@ -8,9 +8,9 @@ import { current } from './harness-candidate.mjs'
 import { previewCuaStage } from './preview-cua-stage.mjs'
 import { shellIdentity } from './shell-identity.mjs'
 
-const repo = 'kelai141/dsh-mobile-apk'
+const repo = 'fengyuguohou/dsh-mobile-apk'
 const source = 'b'.repeat(40)
-const tag = 'refs/tags/v0.15.0-preview-3'
+const tag = 'refs/tags/v0.15.1'
 const releaseEnv = {
   GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: 'workflow_dispatch',
   GITHUB_REF: tag, GITHUB_WORKFLOW_REF: repo + '/.github/workflows/release.yml@' + tag,

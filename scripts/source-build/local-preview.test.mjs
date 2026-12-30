@@ -49,7 +49,7 @@ for (const abi of ['arm64', 'x86_64']) {
     const source = git('rev-parse', 'HEAD')
     const prepare = () => localPreviewIdentity(root, source, env, { clean: true })
     const identity = prepare()
-    assert.deepEqual(identity, { versionName: '0.15.0-preview-3', versionCode: 95 })
+    assert.deepEqual(identity, { versionName: '0.15.1', versionCode: 96 })
     const receipt = { ...identity, localPreview: true, source, abi, stage: 'inputs-only', commit: current.commit,
       version: current.version, lock: current.lockSha256, assets: current.assetsSha256[abi], bases: current.nodeBases,
       overlay: digest(overlay), contract: digest(contract) }
@@ -65,7 +65,7 @@ for (const abi of ['arm64', 'x86_64']) {
       assert.throws(() => check(flags), /mismatched local preview/)
     }
     for (const drift of [{ source: 'f'.repeat(40) }, { localPreview: undefined }, { localPreview: 1 }, { dispatch: {} },
-      { stage: 'apk-not-device-tested' }, { versionCode: 96 }, { versionName: '0.15.0-preview-cua-local95' },
+      { stage: 'apk-not-device-tested' }, { versionCode: 95 }, { versionName: '0.15.0-preview-cua-local95' },
       { abi: abi === 'arm64' ? 'x86_64' : 'arm64' }, { commit: '' }, { version: '0.4.0' }, { lock: '' },
       { bases: {} }, { assets: '' }, { overlay: '' }, { contract: '' }]) {
       put(drift)

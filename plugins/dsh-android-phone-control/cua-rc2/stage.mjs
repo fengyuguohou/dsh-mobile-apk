@@ -1,24 +1,35 @@
 // Run only against the isolated output of prepare-harness-rc1.mjs, before tsc.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
+import { checkReleaseCua } from '../../../scripts/source-build/stage-release-cua.mjs'
 
 const read = file => readFileSync(file, 'utf8')
 const json = file => JSON.parse(read(file))
 export const version = json(join(import.meta.dirname, 'package.json')).peerDependencies['@deepseek-ai/dsh-cua']
 export const commit = 'a27af8b2726eccfcbdbffc1c79b5100248bb81bc'
+const releaseStage = Symbol('authorized release stage')
 
-export function stage(out, screenId, traceTimings = false, managed = false) {
+export function stageRelease(root, env = process.env) {
+  const lock = checkReleaseCua(root, env)
+  assert(lock.version === version && lock.commit === commit, 'release CUA source pin drift')
+  return stage(root, 'virtual-1', false, true, releaseStage)
+}
+
+export function stage(out, screenId, traceTimings = false, managed = false, authorization) {
   assert(typeof traceTimings === 'boolean', 'Android CUA: invalid timing flag')
   const root = realpathSync(out)
   assert(/^virtual-[1-9]\d{0,19}$/.test(screenId) && BigInt(screenId.slice(8)) <= 0xffffffffffffffffn,
     'Android CUA: expected --screen virtual-N')
-  assert(root !== resolve(import.meta.dirname, '../../..'), 'Refusing to overwrite source checkout')
-  const input = json(join(root, '.deploy-tmp/rc1-inputs.json'))
-  const contract = json(join(root, 'scripts/contract.json'))
-  assert(input.stage === 'inputs-only' && input.version === version && input.commit === commit &&
-    contract.baseline === version && contract.upstream.commit === commit, 'Android CUA: wrong Harness stage')
+  if (authorization !== releaseStage) {
+    assert(root !== resolve(import.meta.dirname, '../../..'), 'Refusing to overwrite source checkout')
+    const input = json(join(root, '.deploy-tmp/rc1-inputs.json'))
+    const contract = json(join(root, 'scripts/contract.json'))
+    assert(input.stage === 'inputs-only' && input.version === version && input.commit === commit &&
+      contract.baseline === version && contract.upstream.commit === commit, 'Android CUA: wrong Harness stage')
+  }
   const plugin = join(root, 'plugins/dsh-android-phone-control')
   const profile = join(root, 'scripts/profile-web.cordis.patch.yml')
   const source = join(plugin, 'src/index.ts')

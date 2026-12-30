@@ -1,4 +1,4 @@
-"""Tiny in-memory Code 95 inventories; no SDK, plugin installation or staging."""
+"""Tiny in-memory managed inventories; no SDK, plugin installation or staging."""
 from hashlib import sha256
 import io
 import json
@@ -122,14 +122,15 @@ class ManagedSnapshotTest(unittest.TestCase):
         hard = dict(schema=2, complete=True, fingerprint=digest(data),
                     harness={k: pin[k] for k in ("version", "commit", "lockSha256", "packagesSha256")})
 
-        def check(xml, *, name="0.15.0-preview-3", include=True, fingerprint=hard["fingerprint"]):
+        def check(xml, *, name="0.15.1", include=True, fingerprint=hard["fingerprint"]):
             stream = io.BytesIO()
             with zipfile.ZipFile(stream, "w") as apk:
                 apk.writestr(gate["SNAPSHOT"], data)
                 apk.writestr(gate["HARD_MANIFEST"], json.dumps(hard | {"fingerprint": fingerprint}))
                 if include:
                     apk.writestr("AndroidManifest.xml", b"binary manifest fixture")
-            badging = (f"package: name='com.dsharnessmobile.shell' versionCode='95' versionName='{name}'\n"
+            code = 95 if name == "0.15.0-preview-cua-local95" else 96
+            badging = (f"package: name='com.dsharnessmobile.shell' versionCode='{code}' versionName='{name}'\n"
                        "minSdkVersion:'28'\n")
             opened = []
             original = zipfile.ZipFile.open
@@ -140,7 +141,7 @@ class ManagedSnapshotTest(unittest.TestCase):
 
             def dump(command, **kwargs):
                 if command[0] == "node":
-                    return json.dumps(dict(versionCode=95, versionName="0.15.0-preview-3"))
+                    return json.dumps(dict(versionCode=96, versionName="0.15.1"))
                 self.assertIs(command[-1], stream)
                 if command[2] == "badging":
                     return badging
@@ -154,7 +155,7 @@ class ManagedSnapshotTest(unittest.TestCase):
                 self.assertEqual(gate["check_apk"](stream, "arm64", CURRENT_VERSION, True), 4)
             self.assertEqual(opened.count(gate["SNAPSHOT"]), 1)
 
-        for name in ("0.15.0-preview-3", "0.15.0-preview-cua-local95"):
+        for name in ("0.15.1", "0.15.0-preview-cua-local95"):
             check(MANAGED_XML, name=name)
         for bad in ("", MANAGED_XML * 2, MANAGED_XML.replace("=true", "=false"),
                     MANAGED_XML.replace("=true", '="true"'), MANAGED_XML.replace("E: application", "E: activity")):

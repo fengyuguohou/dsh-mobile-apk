@@ -1,4 +1,4 @@
-"""Managed Code 95 payload checks, independent of a source-build staging tree."""
+"""Managed CUA payload checks, independent of a source-build staging tree."""
 from hashlib import sha256
 import json
 import os
@@ -69,7 +69,7 @@ class ManagedSnapshot:
 
     def __init__(self, version):
         if version != CURRENT_VERSION or version != "0.4.0-rc.1":
-            raise ValueError("managed Code 95 needs the current Harness pin")
+            raise ValueError("managed CUA needs the current Harness pin")
         if set(VERIFY["MANAGED_RUNTIME"]) != set(COMPILED) | {"package.json"}:
             raise ValueError("managed runtime pin set changed")
         profile = managed_profile((ROOT / "scripts/profile-web.cordis.patch.yml").read_text(encoding="utf-8"))
@@ -129,8 +129,8 @@ def check_managed_apk(path):
     badging = subprocess.check_output([tool, "dump", "badging", path], text=True, encoding="utf-8")
     local = "versionName='0.15.0-preview-cua-local95'" in badging
     identity = VERIFY["check_manifest"](badging, preview3=not local, local_cua=local)
-    if identity not in ((95, "0.15.0-preview-3"), (95, "0.15.0-preview-cua-local95")):
-        raise ValueError("wrong managed Code 95 APK identity")
+    if identity != ((95, "0.15.0-preview-cua-local95") if local else (96, "0.15.1")):
+        raise ValueError("wrong managed APK identity")
     xml = subprocess.check_output([tool, "dump", "xmltree", "--file", "AndroidManifest.xml", path],
                                   text=True, encoding="utf-8")
     VERIFY["check_managed_manifest"](xml)

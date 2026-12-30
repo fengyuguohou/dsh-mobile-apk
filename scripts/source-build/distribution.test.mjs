@@ -7,13 +7,13 @@ import { checkBioniluxInputs } from './prepare-bionilux.mjs'
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 const workflow = name => read('../../.github/workflows/' + name + '.yml')
-const published = { versionName: '0.15.0-preview-3', versionCode: 95 }
+const published = { versionName: '0.15.1', versionCode: 96 }
 
-test('preview and managed test share code 95 with distinct names and selectors', () => {
+test('public release uses code 96 while historical managed test profiles remain distinct', () => {
   assert.deepEqual(shellIdentity(), published)
-  assert.deepEqual(shellIdentity('-DEV-FAST'), { versionName: published.versionName + '-DEV-FAST', versionCode: 96 })
-  assert.deepEqual(shellIdentity('', '95'), published)
-  assert.equal(shellIdentity('-cua-local95').versionCode, published.versionCode)
+  assert.deepEqual(shellIdentity('-DEV-FAST'), { versionName: published.versionName + '-DEV-FAST', versionCode: 97 })
+  assert.throws(() => shellIdentity('', '95'))
+  assert.equal(shellIdentity('-cua-local95').versionCode, 95)
   assert.notEqual(shellIdentity('-cua-local95').versionName, published.versionName)
   for (const [suffix, code] of [['-test2', 87], ['-cua-test91', 91], ['-cua-test92', 92],
     ['-cua-test93', 93], ['-cua-local95', 95]]) {
@@ -22,27 +22,27 @@ test('preview and managed test share code 95 with distinct names and selectors',
     assert.deepEqual(shellIdentity(suffix, String(code)), expected)
     assert.throws(() => shellIdentity(suffix, '96'))
   }
-  for (const [suffix, code] of [['-2', 90], ['-2', 97], ['-3', 96], ['-3', 97], ['', 96],
+  for (const [suffix, code] of [['-2', 90], ['-2', 97], ['-3', 96], ['-3', 97], ['', 95],
     ['', 90], ['', 97], ['-test2', 95], ['-new', 90], ['-new', 95], ['-new', 94], ['-new', '1e3']]) {
     assert.throws(() => shellIdentity(suffix, code))
   }
 })
 
 test('release cannot inherit a test, branch, fork, previous tag, different workflow or mixed SHA', () => {
-  const repo = 'kelai141/dsh-mobile-apk'
+  const repo = 'fengyuguohou/dsh-mobile-apk'
   const ref = 'refs/tags/v' + published.versionName
   const source = '1'.repeat(40)
   const env = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REPOSITORY: repo,
     GITHUB_SHA: source, GITHUB_WORKFLOW_SHA: source, GITHUB_REF: ref,
     GITHUB_WORKFLOW_REF: repo + '/.github/workflows/release.yml@' + ref }
   assert.deepEqual(checkReleaseSource(source, env), published)
-  const staged = { ...env, DSH_PREVIEW_3: 'true', ORG_GRADLE_PROJECT_phoneControlCua: 'true',
+  const staged = { ...env, DSH_RELEASE_0151: 'true', ORG_GRADLE_PROJECT_phoneControlCua: 'true',
     DSH_CUA_EXPECTED_SCREEN: 'virtual-1', DSH_CUA_EXPECTED_TIMINGS: 'false' }
   assert.deepEqual(checkReleaseSource(source, staged), published)
-  for (const drift of [{ DSH_PREVIEW_3: 'false' }, { DSH_CUA_EXPECTED_SCREEN: '' },
+  for (const drift of [{ DSH_RELEASE_0151: 'false' }, { DSH_CUA_EXPECTED_SCREEN: '' },
     { DSH_CUA_EXPECTED_SCREEN: 'real' }, { DSH_CUA_EXPECTED_SCREEN: 'virtual-2' },
     { DSH_CUA_EXPECTED_TIMINGS: 'true' }, { DSH_CUA_EXPECTED_TIMINGS: undefined },
-    { DSH_RC2_CUA_LOCAL: 'true' }, { DSH_RC2_CUA95: 'true' }, { GITHUB_REF: 'refs/heads/main' },
+     { DSH_RC2_CUA_LOCAL: 'true' }, { DSH_RC2_CUA95: 'true' }, { GITHUB_REF: 'refs/heads/main' },
     { GITHUB_WORKFLOW_SHA: '2'.repeat(40) }]) {
     assert.throws(() => checkReleaseSource(source, { ...staged, ...drift }))
   }

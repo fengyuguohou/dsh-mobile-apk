@@ -9,14 +9,14 @@ plugins {
   id("org.jetbrains.kotlin.android")
 }
 
-// Only the public Code 95 package defaults to compiled support. Runtime
+// Only the public Code 96 package defaults to compiled support. Runtime
 // permission still belongs to the user's disabled-by-default preference.
 val requestedPhoneControlCua = providers.gradleProperty("phoneControlCua").orNull
 
-fun managedCode95(suffix: String, name: String?, code: Int?): Boolean =
-  code == 95 && when (suffix) {
-    "" -> name == "0.15.0-preview-3"
-    "-cua-local95" -> name == "0.15.0-preview-cua-local95"
+fun managedPublicCua(suffix: String, name: String?, code: Int?): Boolean =
+  when (suffix) {
+    "" -> code == 96 && name == "0.15.1"
+    "-cua-local95" -> code == 95 && name == "0.15.0-preview-cua-local95"
     else -> false
   }
 
@@ -112,13 +112,13 @@ android {
     targetSdk = 34
     // 公开版本完整写在这里，正式构建无需再传预览序号。
     val snapshotSuffix = providers.gradleProperty("versionNameSuffix").getOrElse("")
-    versionCode = providers.gradleProperty("versionCode").getOrElse("95").toInt()
-    versionName = "0.15.0-preview-3" + snapshotSuffix
+    versionCode = providers.gradleProperty("versionCode").getOrElse("96").toInt()
+    versionName = "0.15.1" + snapshotSuffix
     val fixedName = verificationVersion(snapshotSuffix, requireNotNull(versionCode))
     if (fixedName != null) versionName = fixedName
     else if (snapshotSuffix.isNotEmpty() && !providers.gradleProperty("versionCode").isPresent)
       versionCode = requireNotNull(versionCode) + 1
-    val publicCua = snapshotSuffix.isEmpty() && managedCode95(snapshotSuffix, versionName, versionCode)
+    val publicCua = snapshotSuffix.isEmpty() && managedPublicCua(snapshotSuffix, versionName, versionCode)
     val phoneControlCua = (requestedPhoneControlCua?.let { it == "true" } ?: publicCua).toString()
     buildConfigField("boolean", "PHONE_CONTROL_CUA", phoneControlCua)
     manifestPlaceholders["phoneControlCua"] = phoneControlCua
@@ -423,7 +423,7 @@ if (devFastStage != null) {
   tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(prepareDevFast) }
 }
 
-val requiresManagedCua = managedCode95(shellSuffix, android.defaultConfig.versionName, android.defaultConfig.versionCode)
+val requiresManagedCua = managedPublicCua(shellSuffix, android.defaultConfig.versionName, android.defaultConfig.versionCode)
 if (requiresManagedCua) {
   // Read both final variant values, including any build-type overrides. Delay
   // rejection until packaging so IDE sync, help and JVM tests stay asset-free.
@@ -444,10 +444,10 @@ if (requiresManagedCua) {
         rootProject.file("plugins/dsh-android-phone-control/package.json"))
       doFirst {
         require(requestedPhoneControlCua == "true" || (shellSuffix.isEmpty() && requestedPhoneControlCua == null)) {
-          "Code 95 requires managed CUA. Set -PphoneControlCua=true (required for -cua-local95)."
+          "Code 96 requires managed CUA. Set -PphoneControlCua=true (required for -cua-local95)."
         }
         require(compiledCua.get() && manifestCua.get()) {
-          "Code 95 requires PHONE_CONTROL_CUA=true in both BuildConfig and the Android manifest"
+          "Managed CUA requires PHONE_CONTROL_CUA=true in both BuildConfig and the Android manifest"
         }
       }
     }
