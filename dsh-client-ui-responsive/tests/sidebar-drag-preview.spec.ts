@@ -134,8 +134,9 @@ it('reuses panel geometry across moves and updates a remounted dock', async () =
     expect(rect).toHaveBeenCalledTimes(1)
     expect(queries).toHaveBeenCalledTimes(1)
     panel.innerHTML = '<div data-dockkit-host="dock"></div>'
-    // MutationObserver 标记 dirty 后通过 requestAnimationFrame 重扫落点；等待该帧，
-    // 单等 Promise 微任务只会跑完 observer，不会执行 repaint，读到的仍是空 transform。
+    // MutationObserver 标记 dirty 后另排一帧重扫落点。先等 observer，再等 repaint
+    // 之后的一帧，避免测试自己的 rAF 先于 repaint 回调读到空 transform。
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
     expect((panel.firstElementChild as HTMLElement).style.transform).toBe('translateX(100px)')
   } finally {
