@@ -805,7 +805,11 @@ export class MobileSidebarGestures {
   }
 
   /**
-   * 抬手前的瞬时速度（px/ms）：由最近 80ms 内的方向和位移算得，即"松手时还在不在动"。
+   * 抬手前的瞬时速度（px/ms）：由 80ms 窗口内最后两条采样之间的方向位移算得，即"松手时还在不在动"。
+   *
+   * 取倒数两条（last 与其前一条），不能取窗口首尾：窗口首尾算的是整段平均速度，
+   * "慢拖一大段再停住松手"会被平均成一个不小的值而误判成甩动（issue #2180 引入的回归，
+   * 使「速度阈值边界：略低于阈值不提交」稳定失败）。
    *
    * 三道守卫，缺一条就会误判：
    * - 采样不足两条（本次手势没有 touchmove）：返回 0，宁可不开也不能凭空造速度；
@@ -816,7 +820,7 @@ export class MobileSidebarGestures {
   private flingVelocity(start: StartPoint, endTimestamp: number): number {
     if (start.samples.length < 2) return 0
     const last = start.samples[start.samples.length - 1]!
-    const previous = start.samples[0]!
+    const previous = start.samples[start.samples.length - 2]!
     if (!(endTimestamp - last.t <= FLING_MAX_GAP_MS)) return 0
     const elapsed = last.t - previous.t
     if (!(elapsed > 0)) return 0
