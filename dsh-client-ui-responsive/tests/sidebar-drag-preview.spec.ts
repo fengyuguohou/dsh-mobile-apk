@@ -125,7 +125,9 @@ it('reuses panel geometry across moves and updates a remounted dock', async () =
   document.body.innerHTML = '<section data-sidebar-right-panel="fullscreen"><div data-dockkit-empty></div></section>'
   const panel = document.body.firstElementChild!
   const rect = vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({ width: 400 } as DOMRect)
-  const queries = vi.spyOn(document, 'querySelectorAll')
+  // slideTargets('right') 先 document.querySelector 定位面板、再在面板上 querySelectorAll，
+  // 从不调用 document.querySelectorAll —— 得 spy 面板，否则计数恒为 0（#2180 移动端重构后未同步）。
+  const queries = vi.spyOn(panel, 'querySelectorAll')
   const preview = new SidebarDragPreview()
   try {
     for (let i = 0; i <= 75; i++) preview.previewRight(i / 100)
