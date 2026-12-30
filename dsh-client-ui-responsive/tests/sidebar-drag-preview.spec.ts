@@ -134,7 +134,9 @@ it('reuses panel geometry across moves and updates a remounted dock', async () =
     expect(rect).toHaveBeenCalledTimes(1)
     expect(queries).toHaveBeenCalledTimes(1)
     panel.innerHTML = '<div data-dockkit-host="dock"></div>'
-    await Promise.resolve()
+    // MutationObserver 标记 dirty 后通过 requestAnimationFrame 重扫落点；等待该帧，
+    // 单等 Promise 微任务只会跑完 observer，不会执行 repaint，读到的仍是空 transform。
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
     expect((panel.firstElementChild as HTMLElement).style.transform).toBe('translateX(100px)')
   } finally {
     preview.endPreview()
