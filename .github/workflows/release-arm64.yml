@@ -50,6 +50,13 @@ jobs:
           test "$(jq -er .versionName <<< "$identity")" = '0.16.0'
           test "$(jq -er .versionCode <<< "$identity")" = '96'
           node scripts/source-build/check-build-pin.mjs
+      - name: 准备正式版 managed CUA
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/release-arm64-build.log") 2>&1
+          node scripts/source-build/stage-release-cua.mjs
+          echo 'DSH_RELEASE_016=true' >> "$GITHUB_ENV"
       - name: 缓存 ARM64 底座
         id: lfs-base
         uses: actions/cache@v4
@@ -112,13 +119,6 @@ jobs:
           exec > >(tee -a "$RUNNER_TEMP/release-arm64-build.log") 2>&1
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
-      - name: 准备正式版 managed CUA
-        shell: bash
-        run: |
-          set -euo pipefail
-          exec > >(tee -a "$RUNNER_TEMP/release-arm64-build.log") 2>&1
-          node scripts/source-build/stage-release-cua.mjs
-          echo 'DSH_RELEASE_016=true' >> "$GITHUB_ENV"
       - name: 按统一清单准备并构建插件
         shell: bash
         run: |
